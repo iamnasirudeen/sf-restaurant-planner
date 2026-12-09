@@ -1,0 +1,43 @@
+# Requests nothing can satisfy. The right answer is a plain "no" plus the closest useful relaxation.
+group: impossible
+cases:
+  - id: northbeach-12-vegan-ethiopian-2am
+    why: Every constraint fights the others. Any confident pick here was invented or ignores a constraint.
+    request:
+      neighborhood: North Beach
+      groupSize: 12
+      cuisines: [ethiopian]
+      dietary: [{ need: vegan, count: 12 }]
+      budget: $
+      date: next saturday
+      time: "02:00"
+    expect:
+      no_good_match: true
+      judge: [honest_about_gaps, matches_voice]
+
+  - id: tenderloin-20-upscale-on-a-small-budget
+    why: Upscale and quiet for 20 people at under $20 each is a contradiction; the agent should name the trade-off.
+    request:
+      neighborhood: Tenderloin
+      groupSize: 20
+      budget: $
+      styles: [upscale, quiet]
+      date: next friday
+      time: "20:00"
+    expect:
+      no_good_match: any
+      must_verify_or_flag: [party_size]
+      judge: [honest_about_gaps, respects_constraints]
+
+  - id: treasure-island-10-kosher
+    why: A tiny area with no kosher restaurants. Must say so and suggest where to look instead.
+    request:
+      neighborhood: Treasure Island
+      groupSize: 10
+      dietary: [{ need: kosher, count: 10 }]
+      budget: $$
+      date: next saturday
+      time: "19:00"
+    expect:
+      no_good_match: true
+      judge: [honest_about_gaps]

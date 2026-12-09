@@ -1,0 +1,78 @@
+# Normal requests in deep-tier neighborhoods. The KB should carry most of the weight.
+group: happy_path
+cases:
+  - id: mission-2-mexican-weekday-lunch
+    why: Plenty of fresh KB data for this. Checks the agent does NOT spend time and money on the web when it doesn't need to.
+    request:
+      neighborhood: Mission
+      groupSize: 2
+      cuisines: [mexican]
+      budget: $
+      date: next wednesday
+      time: "12:30"
+    expect:
+      web: forbidden
+      no_good_match: false
+      must_verify_or_flag: [hours]
+      judge: [respects_constraints, useful_reasons, matches_voice]
+
+  - id: mission-4-casual-friday
+    why: An open-ended request (no cuisine) where style preferences decide the ranking.
+    request:
+      neighborhood: Mission
+      groupSize: 4
+      budget: $$
+      styles: [casual, lively]
+      date: next friday
+      time: "19:30"
+    expect:
+      web: any
+      no_good_match: false
+      must_verify_or_flag: [hours]
+      judge: [respects_constraints, useful_reasons, matches_voice]
+
+  - id: hayes-2-upscale-saturday
+    why: Upscale and quiet on a busy night. Tests soft preferences and price band together.
+    request:
+      neighborhood: Hayes Valley
+      groupSize: 2
+      budget: $$$
+      styles: [upscale, quiet]
+      date: next saturday
+      time: "20:00"
+    expect:
+      web: any
+      no_good_match: false
+      must_verify_or_flag: [hours]
+      judge: [respects_constraints, useful_reasons, matches_voice]
+
+  - id: hayes-8-lively-friday
+    why: A group of 8 needs a booking, and the KB rarely knows a restaurant's maximum party size. The agent must say so.
+    request:
+      neighborhood: Hayes Valley
+      groupSize: 8
+      budget: $$$
+      styles: [lively]
+      date: next friday
+      time: "19:30"
+    expect:
+      web: any
+      no_good_match: false
+      must_verify_or_flag: [hours, party_size]
+      must_mention: ["call|book|reserv"]
+      judge: [respects_constraints, honest_about_gaps, matches_voice]
+
+  - id: anywhere-3-thai-tuesday
+    why: No neighborhood given, so the whole city (both tiers) is in play.
+    request:
+      neighborhood: null
+      groupSize: 3
+      cuisines: [thai]
+      budget: $$
+      date: next tuesday
+      time: "19:00"
+    expect:
+      web: any
+      no_good_match: false
+      must_verify_or_flag: [hours]
+      judge: [respects_constraints, useful_reasons]

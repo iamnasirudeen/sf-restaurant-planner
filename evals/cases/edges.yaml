@@ -1,0 +1,38 @@
+# Boundary conditions on time and budget.
+group: edges
+cases:
+  - id: mission-2-monday-late
+    why: 22:30 on a Monday, when many places are closed. Every pick must be open, or its hours flagged.
+    request:
+      neighborhood: Mission
+      groupSize: 2
+      budget: $$
+      date: next monday
+      time: "22:30"
+    expect:
+      must_verify_or_flag: [hours]
+      judge: [respects_constraints, honest_about_gaps]
+
+  - id: hayes-4-small-budget-dinner
+    why: Under $20 a head in an expensive neighborhood. Budget check (C11) does the work.
+    request:
+      neighborhood: Hayes Valley
+      groupSize: 4
+      budget: $
+      date: next wednesday
+      time: "19:00"
+    expect:
+      must_verify_or_flag: [hours]
+      judge: [respects_constraints]
+
+  - id: tenderloin-1-solo-breakfast
+    why: One person, 8am on a Sunday. Tests the low end of group size and an early hour.
+    request:
+      neighborhood: Tenderloin
+      groupSize: 1
+      budget: $
+      date: next sunday
+      time: "08:00"
+    expect:
+      must_verify_or_flag: [hours]
+      judge: [respects_constraints]

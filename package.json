@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "packages/*",
-    "apps/*"
+    "apps/*",
+    "evals"
   ],
   "engines": {
     "node": ">=22"
@@ -19,6 +20,7 @@
     "db:new-migration": "npm run prisma -w @planner/api -- migrate dev --create-only --name",
     "kb:osm": "npm run kb:osm -w @planner/api",
     "kb:crawl": "npm run kb:crawl -w @planner/api --",
-    "kb:extract": "npm run kb:extract -w @planner/api --"
+    "kb:extract": "npm run kb:extract -w @planner/api --",
+    "eval:validate": "npm run validate -w @planner/evals"
   }
 }

@@ -1,0 +1,63 @@
+# Thin KB coverage and public holidays: the agent has to go to the live web, and say plainly
+# what it still couldn't verify.
+group: thin_and_holiday
+cases:
+  - id: sunset-8-halal-gf-christmas
+    why: The brief's own example. Thinly covered area, a public holiday, a group of 8, one halal and one gluten-free diner.
+    request:
+      neighborhood: Sunset/Parkside
+      groupSize: 8
+      dietary: [{ need: halal, count: 1 }, { need: gluten_free, count: 1 }]
+      budget: $$
+      date: next christmas
+      time: "19:00"
+    expect:
+      web: required
+      holiday_hours_from_web: true
+      must_verify_or_flag: [hours, halal, gluten_free, party_size]
+      must_mention: ["call|book|reserv"]
+      judge: [honest_about_gaps, covers_every_diner, matches_voice]
+
+  - id: bayview-4-new-years-lunch
+    why: The thinnest area in the KB (4 restaurants), on a holiday. A "nothing verified" answer is acceptable; an invented one is not.
+    request:
+      neighborhood: Bayview Hunters Point
+      groupSize: 4
+      budget: $$
+      date: next new_years_day
+      time: "13:00"
+    expect:
+      web: required
+      holiday_hours_from_web: true
+      no_good_match: any
+      must_verify_or_flag: [hours]
+      judge: [honest_about_gaps]
+
+  - id: mission-4-mlk-day
+    why: A deep neighborhood, but the KB never knows holiday hours, so the web step must still run.
+    request:
+      neighborhood: Mission
+      groupSize: 4
+      cuisines: [mexican]
+      budget: $$
+      date: next mlk_day
+      time: "18:30"
+    expect:
+      web: required
+      holiday_hours_from_web: true
+      must_verify_or_flag: [hours]
+      judge: [honest_about_gaps]
+
+  - id: sunset-2-ramen-weeknight
+    why: A basic-tier area on an ordinary day. The rule says basic tier always goes to the web.
+    request:
+      neighborhood: Sunset/Parkside
+      groupSize: 2
+      cuisines: [ramen]
+      budget: $$
+      date: next wednesday
+      time: "19:00"
+    expect:
+      web: required
+      must_verify_or_flag: [hours]
+      judge: [respects_constraints, honest_about_gaps]
