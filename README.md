@@ -54,5 +54,5 @@ Four services in one project: `api` and `web` (built from their Dockerfiles with
 
 | Service | Variables |
 |---|---|
-| api | `RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile`, `DATABASE_URL`, `REDIS_URL`, `WEB_ORIGIN`, `OPENROUTER_API_KEY`, `TAVILY_API_KEY` |
+| api | `RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile`, `DATABASE_URL`, `REDIS_URL`, `WEB_ORIGIN`, `ANTHROPIC_API_KEY`, `TAVILY_API_KEY`, optional `OPENROUTER_API_KEY` (GPT/Gemini fallbacks) |
 | web | `RAILWAY_DOCKERFILE_PATH=apps/web/Dockerfile`, `NEXT_PUBLIC_API_URL` |

@@ -1,5 +1,8 @@
 # SF Restaurant Planner: 24-hour build plan
 
+> **This is the plan as written before building.** Where the build changed course, [DECISIONS.md](DECISIONS.md) records the change and why. The largest: Claude is now called on Anthropic's API directly, with OpenRouter only as the cross-provider fallback (D25); deployment moved after the build (D13); the extractor's quote checks became value checks (D20).
+
+
 **Stack:** Next.js (web) · NestJS (api) · Postgres + Prisma · Redis · OpenRouter (all models) · Tavily (web search) · Railway (hosting)
 
 ---

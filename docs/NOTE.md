@@ -29,10 +29,11 @@ intake (code) -> planner (LLM) -> search_kb (code) -> fallback rule (code)
 ```
 
 - **A fixed workflow with one real agent loop.** Only the web research is open-ended, so only the researcher loops: it decides what to search and fetch within a budget of 12 tool calls and a deadline. Everything else is a single structured call with code around it. This follows the "use the simplest thing that works" advice from Anthropic's agent-building guidance: it is easier to test, trace and make fail gracefully than a set of agents negotiating with each other.
-- **Models**, all through OpenRouter, each with a fallback chain across providers so one outage doesn't take a step down:
-  - planner, checker, composer: Claude Sonnet 5.5, for reasoning about constraints and writing in a set voice;
-  - researcher and extraction: Claude Haiku 5.5, because they read a lot of page text and make many calls, and the quote checks catch its mistakes;
-  - judge: GPT-6.2, so the judge doesn't grade its own model family.
+- **Models.** Claude is called on Anthropic's API directly; GPT and Gemini go through OpenRouter as the cross-provider fallback. Each step has a chain, so one provider's outage doesn't take it down:
+  - planner, checker, composer: Claude Sonnet 5.5 → Opus 5.5 → GPT-6.2 → Gemini 4. Sonnet because these steps reason about constraints and write in a set voice, at a fifth of Opus's price;
+  - researcher and extraction: Claude Haiku 5.5 → GPT-6 Luna. They read a lot of page text and make many calls, so the cheapest capable model fits ($0.10 per million input tokens), and the quote checks catch its mistakes. The researcher falls back across providers, not to another Claude model, because Claude's thinking blocks are tied to the model that wrote them;
+  - judge: GPT-6.2, so the judge doesn't grade its own model family, with Opus only if GPT is unavailable.
+  The project started on OpenRouter only; it moved to Anthropic's API when the OpenRouter credit ran out mid-eval (D25), which also removed a single point of failure.
 - **Failure handling.** Every model step has a fallback that degrades the answer instead of ending it: planner → the form taken literally; researcher → everything it would have checked stays unverified; checker → ranking by code; composer → a plain template in the same voice. A whole run has a 90-second budget, and the researcher stops early enough to leave room for the last two steps.
 - **Voice.** One spec ([VOICE.md](VOICE.md)) feeds every model's prompt and a code check (banned hype words, no emoji or exclamation marks, length limits). The composer repairs once if the check fails, so the voice holds whichever model serves the call.
 - **Trace.** Every step, tool call and model call is a span (model requested and served, tokens, cost, latency, fallback reason, input and output), streamed to the screen as it happens and stored in Postgres.
