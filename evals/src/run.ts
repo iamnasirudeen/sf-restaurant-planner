@@ -8,7 +8,7 @@
  * no search credits. Model calls are always live: they are what is being tested.
  *
  * Run: npm run eval -- [--cases=id1,id2] [--group=traps] [--label=baseline] [--repeat=2]
- *                      [--cassette=auto|record|replay|off] [--no-judge] [--concurrency=3]
+ *                      [--cassette=auto|record|replay|off] [--no-judge] [--concurrency=4]
  */
 import '../../apps/api/src/env';
 import { execSync } from 'node:child_process';
@@ -239,7 +239,7 @@ async function main() {
   const jobs = Array.from({ length: repeat }, (_, i) => cases.map((c) => ({ c, rep: i + 1 }))).flat();
   let results: CaseResult[] = [];
   try {
-    results = await pool(jobs, Number(args.concurrency ?? 3), async ({ c, rep }) => {
+    results = await pool(jobs, Number(args.concurrency ?? 4), async ({ c, rep }) => {
       const r = await runCase(prisma, llm, web, c, rep, useJudge);
       writeFileSync(path.join(outDir, 'cases', `${c.id}${repeat > 1 ? `.r${rep}` : ''}.json`), JSON.stringify(r, null, 1));
       const t = r.meta ? `${(r.meta.latencyMs / 1000).toFixed(1)} s, $${r.meta.costUsd.toFixed(3)}` : 'crashed';

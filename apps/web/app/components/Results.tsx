@@ -81,6 +81,22 @@ export function Results({ result }: { result: Recommendation }) {
           {c}
         </p>
       ))}
+
+      {result.noGoodMatch && result.evidence.length > 0 && (
+        <div className="gaps">
+          <strong>Sources for the alternatives above</strong>
+          <ul>
+            {result.evidence.map((e) => (
+              <li key={e.id}>
+                {e.restaurantName}: {e.claim}{' '}
+                <a className="src" href={e.sourceUrl} target="_blank" rel="noreferrer" title={e.quote ?? e.claim}>
+                  [{e.sourceType === 'web' ? 'web' : 'KB'}: {host(e.sourceUrl)}]
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

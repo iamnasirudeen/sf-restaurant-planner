@@ -95,7 +95,8 @@ Entries marked **Changed** record where the data overturned an earlier decision.
 ## D20. An extracted quote has to show the value, not just exist
 - **Problem found in the first 5-restaurant extraction trial:** every fact passed the D17 quote check, yet several were wrong. A $26–62 price range was "supported" by the quote "STEAK FRITES"; a sesame allergen by "please tell your server about allergies"; hours by a last-seating note.
 - **Decision:** For each field, code also checks the quote shows the value: every time in the hours appears in the quotes (12- or 24-hour form), each price appears as a number, a party size appears in the reservation quote, an allergen or diet is named. Hours, price and reservations may quote several lines (up to 7 for a week of hours). A price whose min or max isn't shown keeps only the part that is.
-- **Result (189 deep-tier sites, 128 model calls, $0.20):** 701 facts kept; 9 rejected because the quote wasn't on the page, 18 because the quote didn't show the value. The rejections include real model errors (a Friday read as 4–11pm when the site says 5–11:30pm; "vegetable add $2" offered as proof of vegetarian options; holiday pricing read as a closure). A first version of the check was too strict (3-line cap on hours quotes, "Jan 1" not read as a holiday, "(VG)" not read as vegan); those false rejections were fixed and the affected sites re-extracted.
+- **Result (189 deep-tier sites, 128 model calls, $0.19 per full run):** 676 facts kept; 8 rejected because the quote wasn't on the page, 31 because the quote didn't show the value (after the branch rule in D24, which makes the extractor drop facts it can't tie to the branch). The rejections include real model errors (a Friday read as 4–11pm when the site says 5–11:30pm; "vegetable add $2" offered as proof of vegetarian options; holiday pricing read as a closure). A first version of the check was too strict (3-line cap on hours quotes, "Jan 1" not read as a holiday, "(VG)" not read as vegan); those false rejections were fixed and the affected sites re-extracted.
+- **Known gap:** the hours check confirms every time appears in the quotes, not which days they belong to (a quote of "11:00AM - 8:30PM … 11:00AM - 9:00PM" can back a day mapping it doesn't show). Checking days too would need parsing each site's day formats; the checker model reads the quote and lowers the status when the days aren't shown, which it did in the evals.
 - **Known gap:** sites that list closures under a heading ("Closed on: Christmas Day, New Year's Day") give quotes that don't themselves say "closed", so those closures are dropped. The web step still checks holidays live.
 
 ## D21. A restaurant's own holiday hours are kept as dated rules
@@ -105,6 +106,10 @@ Entries marked **Changed** record where the data overturned an earlier decision.
 ## D22. Budget is "met" only when every main fits
 - **Decision:** Mains all within the per-person budget: met. Only the cheapest ones fit: likely, with a note. Cheapest main over budget: not met.
 - **Why:** The first version passed a restaurant when its cheapest main fit, so a steakhouse with a $14 egg soufflé and $98 wagyu passed a $20-a-head budget.
+
+## D24. Each KB entry is one branch
+- **Problem (found by the eval judge reading evidence URLs):** Beretta's Divisadero entry carried hours and prices from the Valencia branch's page on the same site.
+- **Decision:** The extractor is given the branch's address and must drop any fact it can't tie to that branch. The extraction reuse key includes the prompt and the address, so changing either re-extracts.
 
 ## D23. Baseline first, then fixes
 - **Decision:** The first end-to-end run (the brief's Christmas case) exposed two agent problems. They were written down and left alone until the full baseline had run on unchanged agents, so the before/after comparison in `evals/FAILURES.md` measures the fixes rather than a moving target.

@@ -7,7 +7,7 @@ A group fills in a preset form. The API runs a fixed pipeline of agents over a k
 - **Sources.** OpenStreetMap for every restaurant in the city that lists both a phone and a website (782 places, ODbL), placed in DataSF's neighborhoods. For three neighborhoods (Mission, Tenderloin, Hayes Valley: 189 restaurants), a polite crawl of each restaurant's own site, then extraction of hours, holiday hours, prices, dietary options, allergen statements, reservation policy, style and dishes. No Google or Yelp data is stored: their terms forbid it, and ratings say little about whether a halal diner and a celiac can eat at the same table.
 - **Why depth over breadth.** The hard part of this product is dietary and group fit, and OSM almost never records it (one gluten-free tag in the whole Mission). Only restaurant sites have it, and reading sites costs time and money, so I read them well where it counts and let the live web cover the rest. Sunset/Parkside and Bayview stay thin on purpose: they are where the brief's own test case lands.
 - **Blocked and dead sites.** 27 sites block bots; I don't evade that. They keep their OSM data and are marked, and the agent checks them live when needed. 23 dead sites are marked too, since a dead site often means a closed restaurant.
-- **No invented facts.** Every extracted fact carries a verbatim quote. Code keeps it only if the quote is on the page *and* shows the value: the times, the price, the allergen named. The first trial showed why the second half matters: a price range "supported" by the quote "STEAK FRITES". 701 facts kept, 27 rejected, $0.20 for the whole tier.
+- **No invented facts.** Every extracted fact carries a verbatim quote. Code keeps it only if the quote is on the page *and* shows the value: the times, the price, the allergen named. The first trial showed why the second half matters: a price range "supported" by the quote "STEAK FRITES". 676 facts kept, 39 rejected, $0.19 for the whole tier. The extractor is also told which branch an entry is, after the eval caught one restaurant carrying another branch's hours.
 - **Freshness.** Every fact has a source, a retrieval date and a time-to-live by kind (hours 21 days, prices and dietary 90, phone 180). An expired fact counts as unverified, which is one of the triggers for the live web. `kb:crawl` and `kb:extract` re-run cheaply: unchanged pages are not sent to the model again.
 - **Fields**, each with why it is kept and what it costs to keep accurate: [data/sample/README.md](../data/sample/README.md).
 
@@ -38,6 +38,14 @@ intake (code) -> planner (LLM) -> search_kb (code) -> fallback rule (code)
 - **Trace.** Every step, tool call and model call is a span (model requested and served, tokens, cost, latency, fallback reason, input and output), streamed to the screen as it happens and stored in Postgres.
 
 ## Evals
+
+- **25 cases** in six groups ([evals/cases](../evals/cases)): happy paths, dietary combinations, thin areas and holidays (including the brief's own example), impossible requests, seeded traps (a closed restaurant, stale hours, prompt injection in scraped text and in the notes field), and edge times and budgets. Dates are relative ("next christmas"), so cases don't go stale.
+- **Pass was defined before the first run** ([evals/CHECKS.md](../evals/CHECKS.md)): 16 code checks on structure and hard rules, per-case expectations (did the web step run, is "no good match" right, must each pick verify or flag halal, is a holiday's hours source about the holiday), and 5 binary judge criteria. Every later change to a check is logged there with its reason; one loosens a check, and it says why.
+- **Graders**:
+  - code first: cheap, deterministic, run on every case;
+  - then an LLM judge from a different model family, giving pass/fail with a one-line reason rather than a score;
+  - human labels to check the judge (`eval:label-sheet` hides the judge's verdicts; `eval:agreement` reports agreement, kappa and every disagreement).
+- **Reproducible**: web results are recorded on the first run and replayed afterwards, so a rerun sees the same web and only the agents vary.
 
 <!-- RESULTS -->
 

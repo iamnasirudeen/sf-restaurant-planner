@@ -121,7 +121,8 @@ function agreement(dir: string) {
   console.log(md);
 }
 
-const dir = path.resolve(process.cwd(), args.results ?? '');
+// npm runs workspace scripts from evals/; INIT_CWD is where the user typed the command.
+const dir = path.resolve(process.env.INIT_CWD ?? process.cwd(), args.results ?? '');
 if (!args.results || !existsSync(path.join(dir, 'cases'))) throw new Error('pass --results=evals/results/<run>');
 if (process.argv[1].endsWith('labels.ts') && args.mode === 'agreement') agreement(dir);
 else makeSheet(dir);

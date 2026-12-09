@@ -12,7 +12,7 @@ The sample is chosen in code, not by hand: in each deep neighborhood (Mission, T
 
 1. **OpenStreetMap** (Overpass, SF bounding box, snapshot 2026-12-09): `amenity=restaurant` plus independent `fast_food`, kept only with **both a phone and a website** (the brief requires both). 782 of 3,231 places pass. Each one is placed in a DataSF Analysis Neighborhood by point-in-polygon. OSM tags become facts with `sourceType: OSM`.
 2. **Restaurant websites**, deep tier only (189 restaurants): a polite crawler (robots.txt, honest User-Agent, 1 s between requests per site, no bot-protection evasion) fetches the home page and up to 3 menu/hours/contact pages. 123 sites were readable; 27 blocked us, 23 were dead, 15 had almost no text, 1 disallowed us.
-3. **Extraction** (`anthropic/claude-haiku-5.5`, 128 calls, about $0.20 for the whole deep tier): the model reports facts with verbatim quotes. Code keeps a fact only if every quote is on the page **and** the quote shows the value (the times, the prices, the allergen named). 701 facts kept, 27 rejected (docs/DECISIONS.md D17, D20).
+3. **Extraction** (`anthropic/claude-haiku-5.5`, 128 calls, about $0.19 for the whole deep tier): the model is told which branch the entry is and reports facts with verbatim quotes. Code keeps a fact only if every quote is on the page **and** the quote shows the value (the times, the prices, the allergen named). 676 facts kept, 39 rejected (docs/DECISIONS.md D17, D20, D24).
 
 Restaurants found on the live web at query time are not added to the KB; they appear in that run's evidence only.
 
