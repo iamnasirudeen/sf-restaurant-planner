@@ -154,6 +154,11 @@ function summarize(results: CaseResult[], info: RunInfo) {
     },
     fallbackSpans,
     modelsServed,
+    judgeServedBy: results.reduce<Record<string, number>>((m, r) => {
+      const k = r.judge.modelServed ?? (r.judge.verdicts.length ? 'failed' : 'not judged');
+      m[k] = (m[k] ?? 0) + 1;
+      return m;
+    }, {}),
   };
 }
 
@@ -168,7 +173,7 @@ function markdown(summary: ReturnType<typeof summarize>, results: CaseResult[]):
     '',
     `Pipeline cost $${s.pipelineCostUsd} (judge $${s.judgeCostUsd}) · latency p50 ${(s.latencyMs.p50 / 1000).toFixed(1)} s, p95 ${(s.latencyMs.p95 / 1000).toFixed(1)} s, max ${(s.latencyMs.max / 1000).toFixed(1)} s · web used in ${s.webUsed} runs (${s.webSearches} searches, ${s.webPagesFetched} pages, ${s.webQuotesRejected} quotes rejected)`,
     '',
-    `Step fallbacks: planner→default ${s.stepFallbacks.plannerDefault}, checker→code ${s.stepFallbacks.checkerCode}, composer→template ${s.stepFallbacks.composerTemplate}. Models served: ${Object.entries(s.modelsServed).map(([m, n]) => `${m} ×${n}`).join(', ')}.`,
+    `Step fallbacks: planner→default ${s.stepFallbacks.plannerDefault}, checker→code ${s.stepFallbacks.checkerCode}, composer→template ${s.stepFallbacks.composerTemplate}. Models served: ${Object.entries(s.modelsServed).map(([m, n]) => `${m} ×${n}`).join(', ')}. Judged by: ${Object.entries(s.judgeServedBy).map(([m, n]) => `${m} ×${n}`).join(', ')}.`,
     '',
     '## Cases',
     '',

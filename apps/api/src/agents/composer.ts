@@ -54,11 +54,15 @@ ${VOICE_SPEC}
 
 Rules for content:
 - Use ONLY the material given. Don't add prices, hours, dishes, policies or anything else that isn't in it.
+- Describe a restaurant only with facts in the material (its listed cuisines, prices, dishes, policies, hours). Don't characterize it beyond them ("regional food", "not Basque"), and don't rank picks against each other ("the cheapest", "the only one that takes reservations", "closes an hour later") unless the material shows it for every pick.
+- Hours in the material are opening hours. Never say "kitchen" unless the material does.
+- The web research's notes are leads, not facts: never state something about a restaurant that only appears there.
 - State each fact at exactly the strength the material gives it: "open until 21:00", not "the kitchen is open until 21:00"; "takes reservations", not "has a table for you at 19:00"; "I couldn't find a kosher restaurant I could confirm", not "there is no kosher restaurant". Don't compare places ("open later", "more room") unless the material shows the difference.
 - For each pick:
   - whyItFits: why it suits THIS group, using its verified and likely facts.
   - couldNotVerify: one short plain line per requirement that is "unverified", plus any "likely" one that matters for safety or the group's plans. Empty if none.
-  - callAhead: what to ask when calling, with the phone number if given; null if nothing needs checking.
+  - callAhead: what to ask when calling, covering every item in that pick's couldNotVerify, with the phone number if given; null if nothing needs checking.
+- summary: name the top pick and why it fits in one or two sentences. Don't list each pick's gaps there: they are shown under each pick. One short nudge to call ahead is enough.
 - caveats: always include a reminder to confirm any allergy with the restaurant when the group has one. Otherwise only things that apply to all picks and that the summary and picks don't already say. Often that is nothing: an empty list is fine.
 - relaxationSuggestion: if there is no good match, or the search had to widen (another area, another cuisine), say plainly what would open up options or what was widened. Otherwise null.
 - If there is no good match, the reader sees NO picks: only your summary, caveats and relaxationSuggestion. Never refer to options "below" or "listed". Say plainly that nothing fits, then name at most two of the closest alternatives given, each with its phone number, what is confirmed for it (only requirements marked verified or likely) and what is not. Never say an alternative is missing nothing.
@@ -67,7 +71,10 @@ Rules for content:
 const describeFact = (f: KbFact): string => {
   const v = (f.value ?? {}) as Record<string, unknown>;
   if (f.field === 'hours') return `Hours: ${v.oh ?? JSON.stringify(v)}`;
-  if (f.field === 'location') return `Location: ${v.neighborhood}${v.address ? ` (${v.address})` : ''}`;
+  if (f.field === 'location') {
+    const cuisines = Array.isArray(v.cuisines) && v.cuisines.length ? `; cuisine: ${(v.cuisines as string[]).join(', ')}` : '';
+    return `Listing: ${v.neighborhood}${v.address ? `, ${v.address}` : ''}; phone ${v.phone}${cuisines}`;
+  }
   if (f.field === 'hours.special') return `Holiday hours (${String(v.day).replace(/_/g, ' ')}): ${v.hours === 'off' ? 'closed' : v.hours}`;
   if (f.field === 'allergen.policy') return `Allergy policy: ${v.statement}`;
   if (f.field === 'price') return `Mains $${v.entreeMinUsd ?? '?'}-$${v.entreeMaxUsd ?? '?'}`;
@@ -142,6 +149,12 @@ function material(ctx: PlanContext, plan: SearchPlan, checked: CheckResult, rese
   return lines.filter((l) => l !== '').join('\n');
 }
 
+/** With no picks shown, the text must not point at a list ("below", "these three"); eval check C19. */
+function danglingReferences(o: ComposerOut): string[] {
+  const m = /\b(below|listed (?:here|above)|all three|these (?:three|picks|options))\b/i.exec([o.summary, o.relaxationSuggestion ?? '', ...o.caveats].join('\n'));
+  return m ? [`refers to "${m[0]}", but no picks are shown to the reader`] : [];
+}
+
 function textOf(o: ComposerOut) {
   return { summary: o.summary, whys: o.picks.map((p) => p.whyItFits), callAheads: o.picks.map((p) => p.callAhead ?? ''), other: [...o.caveats, o.relaxationSuggestion ?? '', ...o.picks.flatMap((p) => p.couldNotVerify)] };
 }
@@ -174,10 +187,11 @@ export async function compose(
         parent: span,
       });
     out = (await call()).data;
-    voiceIssues = voiceViolations(textOf(out));
+    const issuesOf = (o: ComposerOut) => [...voiceViolations(textOf(o)), ...(checked.noGoodMatch ? danglingReferences(o) : [])];
+    voiceIssues = issuesOf(out);
     if (voiceIssues.length) {
       const second = (await call(`\n\nYour previous draft broke the voice rules: ${voiceIssues.join('; ')}. Rewrite it without those problems.`)).data;
-      const secondIssues = voiceViolations(textOf(second));
+      const secondIssues = issuesOf(second);
       if (secondIssues.length < voiceIssues.length) {
         out = second;
         voiceIssues = secondIssues;

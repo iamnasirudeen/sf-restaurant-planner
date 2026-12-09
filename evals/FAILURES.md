@@ -61,6 +61,20 @@ OpenRouter credit ran out partway through this run; only the 12 cases whose mode
 
 The credit-hit cases were an unplanned test of the fallbacks: with every model refusing, the only hard rule broken was F19.
 
+## Fourth layer: fixes-3 (`results/*-fixes-3`, first run on Anthropic's API, 6/25)
+
+Every code check passed except C19 in two cases. All 19 failures were judge verdicts, so this round checked the judge as much as the agent: each reason was read against the answer and its evidence.
+
+| # | Cases | Failure | Judge right? | Fix |
+|---|---|---|---|---|
+| F20 | 4 | "Neither phone number is supported by the evidence"; "calls Big Lantern a Chinese restaurant without support" | Right about what it could see: phone, website and cuisines come from the restaurant's OSM record, but only the address was in the evidence list | The listing evidence item now carries address, phone and cuisines with the OSM link |
+| F21 | 7 | "The kitchen closes an hour later", "the cheapest of your three", "the only one that takes reservations", "Destapas is not Basque", research leads stated as facts ("Tripadvisor lists 22:00") | Yes | Composer rules: describe a place only with listed facts; no ranking picks against each other unless shown for all; hours are opening hours, never "kitchen"; research notes are leads, not facts |
+| F22 | 2 | A pick says prices are unverified, but its call-ahead doesn't ask about prices | Yes | callAhead must cover every could-not-verify item |
+| F23 | 5 | The summary repeats each pick's gaps (`matches_voice`) | Yes: VOICE.md says each uncertainty once | Summary names the top pick and why; gaps stay under each pick |
+| F24 | 2 | No-match answers still said "below" / "all three" (C19) despite the prompt rule | — | The composer now repairs dangling references before answering (same loop as the voice repair), instead of relying on the prompt |
+
+Judge calls left for human review, not fixed: Espetus failing a $80 budget because of a mandatory 20% service charge (the KB doesn't record service charges; arguably right), ramen picks in the next-door Inner Sunset with the widening explained (C12 passes; the judge reads "in Sunset/Parkside" strictly), and Mastro's $16 "main" that the judge identified as a starter (an extraction error the judge caught from the menu line).
+
 ## After the fixes
 
 <!-- AFTER -->

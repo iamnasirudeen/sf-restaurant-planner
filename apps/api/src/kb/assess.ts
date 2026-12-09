@@ -174,8 +174,8 @@ function locationFact(r: Restaurant): KbFact {
   return {
     id: locationFactId(r),
     field: 'location',
-    value: { neighborhood: r.neighborhood, address: r.address, lat: r.lat, lng: r.lng },
-    quote: r.address ?? `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`,
+    value: { neighborhood: r.neighborhood, address: r.address, phone: r.phone, website: r.website, cuisines: r.cuisines, lat: r.lat, lng: r.lng },
+    quote: [r.address ?? `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`, `phone ${r.phone}`, r.cuisines.length ? `cuisine ${r.cuisines.join(';')}` : ''].filter(Boolean).join(' | '),
     sourceUrl: r.osmId && /^(node|way|relation)\//.test(r.osmId) ? `https://www.openstreetmap.org/${r.osmId}` : r.website,
     sourceType: 'OSM',
     retrievedAt: r.updatedAt.toISOString(),
