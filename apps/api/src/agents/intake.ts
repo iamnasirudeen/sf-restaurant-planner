@@ -46,7 +46,8 @@ export function intake(request: PlanRequest): PlanContext {
   const [y, m, d] = request.date.split('-').map(Number);
   const day = new Date(Date.UTC(y, m - 1, d));
   const weekdayName = WEEKDAYS[day.getUTCDay()];
-  const dateLabel = `${weekdayName.slice(0, 3)} ${d} ${MONTHS[m - 1]}`;
+  // The year is included so no model has to guess it (one wrote "14 Dec 2025" for a 2026 date).
+  const dateLabel = `${weekdayName.slice(0, 3)} ${d} ${MONTHS[m - 1]} ${y}`;
   const specialDay = specialDayOn(request.date);
   const budgetMax = BUDGET_MAX_PER_PERSON_USD[request.budget];
 
