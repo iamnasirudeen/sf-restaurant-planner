@@ -111,11 +111,17 @@ Entries marked **Changed** record where the data overturned an earlier decision.
 - **Problem (found by the eval judge reading evidence URLs):** Beretta's Divisadero entry carried hours and prices from the Valencia branch's page on the same site.
 - **Decision:** The extractor is given the branch's address and must drop any fact it can't tie to that branch. The extraction reuse key includes the prompt and the address, so changing either re-extracts.
 
+## D25. Claude on Anthropic's API directly; OpenRouter only for other providers (changes D18)
+- **Changed because:** OpenRouter credit ran out during the eval runs, and Anthropic credit was available. It also removes the known risk that OpenRouter was a single point of failure for every call.
+- **How:** one router (`src/llm/client.ts`) in front of two clients. Claude IDs (`claude-sonnet-5-5`) go to Anthropic's API; `provider/model` slugs go to OpenRouter. Each step's chain is walked until a model answers, and the trace span records the chain, the model that served, and every failed attempt.
+- **Chains:** planner, checker, composer: Sonnet 5.5 → Opus 5.5 → GPT-6.2 → Gemini 4. Researcher: Haiku 5.5 → GPT-6 Luna → Gemini 3.5 Flash Lite; it falls back across providers, not to another Claude model, because Claude's thinking blocks are tied to the model that wrote them and a mid-loop switch would be rejected. Extraction: Haiku → Sonnet → GPT-6 Luna. Judge: GPT-6.2 first so it doesn't grade its own model family, Opus 5.5 only if GPT is unavailable; each run's summary records which model judged.
+- **Claude 5.5 specifics:** structured output through `output_config.format` (JSON schema) plus our zod check; effort through `output_config.effort`; no temperature, no forced `tool_choice`; the researcher's assistant turns are sent back with Claude's content blocks unchanged. Cost is computed from Anthropic's published per-token prices, since the API returns tokens, not cost.
+
 ## D23. Baseline first, then fixes
 - **Decision:** The first end-to-end run (the brief's Christmas case) exposed two agent problems. They were written down and left alone until the full baseline had run on unchanged agents, so the before/after comparison in `evals/FAILURES.md` measures the fixes rather than a moving target.
 
 ---
 
 ## Known risks
-- **OpenRouter is a single point of failure.** If it is down, every model call fails. A direct provider key as a second path would fix this; out of scope for 24 hours.
+- **One Anthropic key carries the agents.** If Anthropic is down or out of credit, every step falls back to OpenRouter (D25), which only works while that account has credit too.
 - **Claude 5.x rejects `temperature`,** so runs aren't deterministic. Evals record web results for replay and run the final pass twice to flag flaky cases.

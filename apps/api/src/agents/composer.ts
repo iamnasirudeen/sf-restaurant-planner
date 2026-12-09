@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Evidence, Pick, Recommendation } from '@planner/shared';
 import { modelsFor } from '../llm/models';
-import type { OpenRouterClient } from '../llm/openrouter';
+import type { LlmClient } from '../llm/client';
 import type { Span } from '../trace/tracer';
 import type { CheckResult, CheckedPick } from './checker';
 import { mentionsTopic } from './topics';
@@ -147,7 +147,7 @@ function textOf(o: ComposerOut) {
 }
 
 export async function compose(
-  deps: { llm: OpenRouterClient },
+  deps: { llm: LlmClient },
   ctx: PlanContext,
   plan: SearchPlan,
   checked: CheckResult,

@@ -1,7 +1,7 @@
 import type { PrismaClient } from '@prisma/client';
 import type { PlanRequest, Recommendation } from '@planner/shared';
 import { loadKbMeta } from '../kb/meta';
-import type { OpenRouterClient } from '../llm/openrouter';
+import type { LlmClient } from '../llm/client';
 import type { WebTools } from '../tools/web';
 import type { Tracer } from '../trace/tracer';
 import { check } from './checker';
@@ -23,7 +23,7 @@ import type { ResearchResult } from './types';
 
 export interface OrchestratorDeps {
   prisma: PrismaClient;
-  llm: OpenRouterClient;
+  llm: LlmClient;
   web: WebTools;
 }
 

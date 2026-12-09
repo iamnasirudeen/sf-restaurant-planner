@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { Style } from '@planner/shared';
 import { modelsFor } from '../llm/models';
-import type { OpenRouterClient } from '../llm/openrouter';
+import type { LlmClient } from '../llm/client';
 import type { Span } from '../trace/tracer';
 import { defaultPlan } from './intake';
 import type { PlanContext, SearchPlan } from './types';
@@ -37,7 +37,7 @@ export interface KbMeta {
 }
 
 export async function planSearch(
-  deps: { llm: OpenRouterClient },
+  deps: { llm: LlmClient },
   ctx: PlanContext,
   meta: KbMeta,
   span: Span,

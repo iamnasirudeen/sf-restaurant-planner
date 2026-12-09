@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ConstraintStatus } from '@planner/shared';
 import { hasFreshViolation } from '../kb/assess';
 import { modelsFor } from '../llm/models';
-import type { OpenRouterClient } from '../llm/openrouter';
+import type { LlmClient } from '../llm/client';
 import type { Span } from '../trace/tracer';
 import type { Candidate, ConstraintEvidence, ConstraintKey, PlanContext, ResearchResult, SearchPlan, WebFinding } from './types';
 
@@ -194,7 +194,7 @@ function describe(id: string, c: Candidate, findings: WebFinding[]): string {
 }
 
 export async function check(
-  deps: { llm: OpenRouterClient },
+  deps: { llm: LlmClient },
   ctx: PlanContext,
   plan: SearchPlan,
   candidates: Candidate[],

@@ -19,7 +19,7 @@ import type { Recommendation, TraceSpan } from '@planner/shared';
 import { runPlan, type RunMeta } from '../../apps/api/src/agents/orchestrator';
 import { pool } from '../../apps/api/src/kb/crawl';
 import { modelsFor, type ModelRole } from '../../apps/api/src/llm/models';
-import { OpenRouterClient } from '../../apps/api/src/llm/openrouter';
+import { LlmClient } from '../../apps/api/src/llm/client';
 import { WebTools, type CassetteMode } from '../../apps/api/src/tools/web';
 import { Tracer } from '../../apps/api/src/trace/tracer';
 import { loadCases, type EvalCase } from './cases';
@@ -59,9 +59,10 @@ export interface CaseResult {
   infraError: string | null;
 }
 
-const INFRA = /\b402\b|exceed your available credits|insufficient credits|requires more credits/i;
+// Every provider in the chain refused for account reasons (credit, key): not an agent failure.
+const INFRA = /\b402\b|\b401\b|exceed your available credits|insufficient credits|requires more credits|credit balance is too low|invalid x-api-key|no \w+ API key/i;
 
-async function runCase(prisma: PrismaClient, llm: OpenRouterClient, web: WebTools, c: EvalCase, rep: number, useJudge: boolean): Promise<CaseResult> {
+async function runCase(prisma: PrismaClient, llm: LlmClient, web: WebTools, c: EvalCase, rep: number, useJudge: boolean): Promise<CaseResult> {
   const tracer = new Tracer(`eval:${c.id}:${rep}`);
   const startedAt = new Date();
   let rec: Recommendation | null = null;
@@ -214,7 +215,7 @@ async function main() {
   if (!cases.length) throw new Error('no cases selected');
 
   const prisma = new PrismaClient();
-  const llm = new OpenRouterClient();
+  const llm = new LlmClient();
   if (!llm.configured) throw new Error('OPENROUTER_API_KEY is not set');
   const web = new WebTools({ cassetteMode: cassette, cassetteDir: path.join(ROOT, 'cassettes/web') });
 

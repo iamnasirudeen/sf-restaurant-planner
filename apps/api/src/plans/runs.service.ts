@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { from, mergeMap, Observable, ReplaySubject } from 'rxjs';
 import type { PlanRequest, RunEvent, TraceSpan } from '@planner/shared';
 import { runPlan } from '../agents/orchestrator';
-import { OpenRouterClient } from '../llm/openrouter';
+import { LlmClient } from '../llm/client';
 import { PrismaService, RedisService } from '../prisma/infra.module';
 import { WebTools } from '../tools/web';
 import { Tracer } from '../trace/tracer';
@@ -15,7 +15,7 @@ import { Tracer } from '../trace/tracer';
 @Injectable()
 export class RunsService {
   private readonly logger = new Logger(RunsService.name);
-  private readonly llm = new OpenRouterClient();
+  private readonly llm = new LlmClient();
   private readonly web: WebTools;
   private readonly live = new Map<string, ReplaySubject<RunEvent>>();
 

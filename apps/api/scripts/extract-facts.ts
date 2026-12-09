@@ -27,7 +27,7 @@ import {
 } from '../src/kb/extraction';
 import { ttlFor } from '../src/kb/freshness';
 import { modelsFor } from '../src/llm/models';
-import { LlmError, OpenRouterClient, Usage } from '../src/llm/openrouter';
+import { LlmClient, LlmError, type Usage } from '../src/llm/client';
 
 const DATA = path.resolve(__dirname, '../../../data/raw');
 const EXTRACT_DIR = path.join(DATA, 'extract');
@@ -71,7 +71,7 @@ function websiteStatus(s: CrawlSummary): string {
 async function main() {
   mkdirSync(EXTRACT_DIR, { recursive: true });
   const prisma = new PrismaClient();
-  const llm = new OpenRouterClient();
+  const llm = new LlmClient();
   const dry = args.dry === 'true';
   if (!llm.configured && !dry) {
     console.error('OPENROUTER_API_KEY is not set in apps/api/.env. Run with --dry to only build prompts.');

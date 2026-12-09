@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Recommendation } from '@planner/shared';
 import { VOICE_SPEC } from '../../apps/api/src/agents/voice';
 import { modelsFor } from '../../apps/api/src/llm/models';
-import { LlmError, OpenRouterClient } from '../../apps/api/src/llm/openrouter';
+import { LlmClient, LlmError } from '../../apps/api/src/llm/client';
 import { JudgeCriterion, type EvalCase } from './cases';
 
 /**
@@ -59,7 +59,7 @@ function describeRequest(c: EvalCase): string {
   ].filter(Boolean).join('\n');
 }
 
-export async function judge(llm: OpenRouterClient, c: EvalCase, rec: Recommendation): Promise<JudgeResult> {
+export async function judge(llm: LlmClient, c: EvalCase, rec: Recommendation): Promise<JudgeResult> {
   const wanted = c.expect.judge;
   if (!wanted.length) return { verdicts: [], modelServed: null, costUsd: 0, error: null };
   const user = [

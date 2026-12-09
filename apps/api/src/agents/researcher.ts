@@ -1,7 +1,7 @@
 import type OpenAI from 'openai';
 import { z } from 'zod';
 import { modelsFor } from '../llm/models';
-import type { OpenRouterClient } from '../llm/openrouter';
+import type { LlmClient } from '../llm/client';
 import type { WebTools } from '../tools/web';
 import type { Span } from '../trace/tracer';
 import { locateQuote, SourceText } from './quotes';
@@ -131,7 +131,7 @@ function buildTasks(ctx: PlanContext, decision: WebDecision, candidates: Candida
 }
 
 export async function research(
-  deps: { llm: OpenRouterClient; web: WebTools },
+  deps: { llm: LlmClient; web: WebTools },
   ctx: PlanContext,
   _plan: SearchPlan,
   decision: WebDecision,
@@ -158,17 +158,20 @@ export async function research(
       name: `researcher turn ${turn}`,
       models,
       messages,
-      tools: toolCalls < MAX_TOOL_CALLS && !outOfTime ? TOOLS : undefined,
+      // Tools stay declared once used (Claude requires it); "none" makes the model write its summary.
+      tools: TOOLS,
+      toolChoice: toolCalls < MAX_TOOL_CALLS && !outOfTime ? 'auto' : 'none',
       maxTokens: 3000,
       timeoutMs: 45_000,
       reasoningEffort: 'low',
       parent: span,
     });
-    const msg = res.message as OpenAI.Chat.ChatCompletionMessage & { reasoning?: unknown; reasoning_details?: unknown };
+    const msg = res.message as OpenAI.Chat.ChatCompletionMessage & { reasoning?: unknown; reasoning_details?: unknown; anthropic_content?: unknown };
     // Pass the assistant turn back whole, including any reasoning, as tool loops require.
     const assistant: Record<string, unknown> = { role: 'assistant', content: msg.content ?? '' };
     if (msg.tool_calls?.length) assistant.tool_calls = msg.tool_calls;
     if (msg.reasoning_details) assistant.reasoning_details = msg.reasoning_details;
+    if (msg.anthropic_content) assistant.anthropic_content = msg.anthropic_content;
     messages.push(assistant as unknown as OpenAI.Chat.ChatCompletionMessageParam);
 
     const calls = (msg.tool_calls ?? []).filter((c): c is OpenAI.Chat.ChatCompletionMessageFunctionToolCall => c.type === 'function');
