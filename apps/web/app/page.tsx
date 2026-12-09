@@ -1,40 +1,84 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
-
-type Health = { status: string; db: string; cache: string; commit: string | null; time: string };
+import { useEffect, useRef, useState } from 'react';
+import type { PlanRequestInput, Recommendation, TraceSpan } from '@planner/shared';
+import { fetchMeta, Meta, startPlan, watchRun } from './api';
+import { PlanForm } from './components/PlanForm';
+import { Results } from './components/Results';
+import { Trace } from './components/Trace';
 
 export default function Home() {
-  const [health, setHealth] = useState<Health | null>(null);
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [metaError, setMetaError] = useState<string | null>(null);
+  const [spans, setSpans] = useState<Map<string, TraceSpan>>(new Map());
+  const [result, setResult] = useState<Recommendation | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const stop = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/health`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(setHealth)
-      .catch((e: Error) => setError(e.message));
+    fetchMeta().then(setMeta).catch((e: Error) => setMetaError(e.message));
+    return () => stop.current?.();
   }, []);
 
+  const run = async (request: PlanRequestInput) => {
+    stop.current?.();
+    setSpans(new Map());
+    setResult(null);
+    setError(null);
+    setBusy(true);
+    try {
+      const runId = await startPlan(request);
+      stop.current = watchRun(runId, {
+        span: (s) => setSpans((prev) => new Map(prev).set(s.id, s)),
+        result: (r) => {
+          setResult(r);
+          setBusy(false);
+        },
+        error: (m) => {
+          setError(m);
+          setBusy(false);
+        },
+      });
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  };
+
   return (
-    <main style={{ maxWidth: 640, margin: '64px auto', padding: '0 24px' }}>
-      <h1 style={{ fontSize: 28, marginBottom: 8 }}>SF Restaurant Planner</h1>
-      <p style={{ color: '#555', marginTop: 0 }}>Hello-world build. The planner form comes next.</p>
-      <section style={{ marginTop: 32, padding: 16, border: '1px solid #ddd', borderRadius: 8 }}>
-        <h2 style={{ fontSize: 16, marginTop: 0 }}>API status</h2>
-        <p style={{ fontSize: 14, color: '#555' }}>{API_URL}</p>
-        {error && <p style={{ color: '#b00020' }}>Can't reach the API: {error}</p>}
-        {!error && !health && <p>Checking…</p>}
-        {health && (
-          <ul style={{ lineHeight: 1.8, paddingLeft: 20 }}>
-            <li>API: {health.status}</li>
-            <li>Database: {health.db}</li>
-            <li>Cache: {health.cache}</li>
-            <li>Commit: {health.commit ?? 'local'}</li>
-          </ul>
-        )}
-      </section>
+    <main className="shell">
+      <header className="top">
+        <div>
+          <h1>Where should we eat?</h1>
+          <p>Plans a group meal in San Francisco, and shows every step the agent took to get there.</p>
+        </div>
+      </header>
+
+      <div className="layout">
+        <div>
+          <section className="panel">
+            <h2>Your group</h2>
+            {metaError && <p className="error">Can&apos;t reach the planner: {metaError}</p>}
+            {!meta && !metaError && <p className="empty">Loading options…</p>}
+            {meta && <PlanForm meta={meta} busy={busy} onSubmit={run} />}
+          </section>
+
+          {(busy || result || error) && (
+            <section className="panel" aria-live="polite">
+              <h2>Recommendation</h2>
+              {error && <p className="error">{error}</p>}
+              {busy && !result && !error && <p className="empty">Working on it. Follow along in the trace.</p>}
+              {result && <Results result={result} />}
+            </section>
+          )}
+        </div>
+
+        <section className="panel" style={{ position: 'sticky', top: 16 }}>
+          <h2>How the agent got there</h2>
+          <Trace spans={[...spans.values()]} />
+        </section>
+      </div>
     </main>
   );
 }
