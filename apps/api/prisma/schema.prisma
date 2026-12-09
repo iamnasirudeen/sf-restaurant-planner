@@ -37,7 +37,8 @@ model Restaurant {
   id           String                   @id @default(cuid())
   osmId        String?                  @unique
   name         String
-  address      String
+  /// Not every OSM entry lists a street address.
+  address      String?
   lat          Float
   lng          Float
   neighborhood String
@@ -50,13 +51,22 @@ model Restaurant {
   priceLevel   Int?
   entreeMinUsd Int?
   entreeMaxUsd Int?
-  /// Parsed weekly schedule: { mon: [["11:00","22:00"]], ... }. Never covers holidays.
+  /// { oh: "<OSM opening_hours syntax>" }. Both OSM and website-extracted hours use this
+  /// syntax so one evaluator answers "open at date/time?". Usually says nothing about holidays.
   hours        Json?
-  /// Only values backed by a Fact row.
+  /// Only values backed by a Fact row with level yes/only.
   dietary      String[]
   styleTags    String[]
-  /// "resy" | "opentable" | "tock" | "yelp" | "phone" | null
+  /// OSM reservation tag ("yes" | "required" | "recommended" | "no") or a booking platform
+  /// found on the site ("resy" | "opentable" | "tock" | "yelp").
   reservations String?
+  /// A few signature dishes, for full-text search on soft preferences. Deep tier only.
+  menuHighlights String?
+  /// Set when the restaurant's own site says it has closed for good. Never recommended.
+  permanentlyClosed Boolean @default(false)
+  /// Result of the last crawl: "ok" | "unreachable" (dead site, possibly closed) |
+  /// "blocked" (bot protection; we don't evade it) | "robots" (robots.txt disallows) | "little_text"
+  websiteStatus  String?
   tier         Tier                     @default(BASIC)
   /// Full-text search document; maintained by SQL in the migration.
   searchDoc    Unsupported("tsvector")?
@@ -65,6 +75,7 @@ model Restaurant {
   updatedAt    DateTime                 @updatedAt
 
   @@index([neighborhood])
+  @@index([searchDoc], map: "Restaurant_searchDoc_idx", type: Gin)
 }
 
 /// Field-level provenance: the answer to "why do we believe this?"

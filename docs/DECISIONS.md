@@ -58,8 +58,34 @@ Entries marked **Changed** record where the data overturned an earlier decision.
 ## D12. Holiday hours are always checked live
 - **Why:** Weekly hours never cover holidays, so a KB answer for a holiday is a guess.
 
-## D13. Deploy a hello-world in hour 0
-- **Why:** Docker builds, environment variables, database connections and SSE streaming through a proxy are much cheaper to fix while the app is tiny.
+## D13. Deploy timing — **Changed**
+- **Original decision:** deploy a hello-world in hour 0, because Docker builds, environment variables, database connections and SSE streaming through a proxy are cheaper to fix while the app is tiny.
+- **Changed to:** build first, deploy later. Both Dockerfiles exist and the API runs against Postgres and Redis locally, so the remaining risk is Railway-specific configuration. Deploying later also avoids building images on a nearly full disk.
+- **Risk we accept:** Railway problems (build args, private networking, SSE buffering) surface later. Mitigation: deploy as soon as the first end-to-end run works, not at the end.
+
+## D14. Deep neighborhoods: Mission, Tenderloin, Hayes Valley
+- **Data (OSM snapshot 2026-12-09, after the inclusion rule):** 782 restaurants in 35 neighborhoods. Mission 92 (40 cuisines, most vegan tags), Financial District 89, Tenderloin 54 (most halal or likely-halal places), Hayes Valley 43.
+- **Why these three:** variety of cuisines and price levels, halal coverage for the halal + gluten-free test, and sit-down places suited to groups. 189 restaurants is about what can be crawled and extracted in the time.
+- **Rejected:** Financial District: large, but mostly weekday lunch spots, which fit group dinners poorly.
+- **Thin test areas (stay BASIC):** Sunset/Parkside (27) and Bayview Hunters Point (4).
+- **Finding:** OSM rarely records dietary information (1 gluten-free tag in the Mission, few halal tags anywhere). That confirms the deep tier has to read restaurant websites.
+
+## D15. What the OSM loader keeps
+- `amenity=restaurant` plus independent `amenity=fast_food` (taquerias, delis). Dropped: cafes (mostly coffee shops) and branded fast-food chains, which a group planning a meal out rarely wants.
+- 2,449 of 3,231 places were dropped, mostly for lacking a phone or website; counts by reason are in `data/raw/osm-ingest-report.json` and the KB sample.
+
+## D16. Sites that block us, and dead sites
+- **Crawl result (189 deep-tier sites):** 138 reached (390 pages); 27 returned HTTP 403 (bot protection), 14 failed at the network level (dead domain or broken TLS), 9 returned 404, 1 disallowed us in robots.txt. 15 reached sites had almost no text (pages built by JavaScript).
+- **Decision:** We don't disguise the crawler or evade bot protection. A blocked site keeps its OSM fields, gets `websiteStatus = "blocked"`, and the agent checks the live web for anything it needs about that restaurant. A dead site (`"unreachable"`) is a staleness signal: the restaurant may have closed, so the agent must verify it is still open before recommending it.
+- **Rejected:** a headless browser for JavaScript-rendered sites: slower, heavier, and in the time available it would help ~15 restaurants.
+
+## D17. Every extracted fact must quote the page
+- **Decision:** The extraction model returns a verbatim quote and page URL for every fact. Code checks the quote appears on that page (ignoring case and whitespace) and drops the fact if it doesn't. Hours must also parse as valid opening_hours syntax, and prices must be plausible.
+- **Why:** Invented facts in the KB would be repeated confidently by every later step. Dropped facts are counted in `data/raw/extract-report.json`, which measures how often the extractor would have invented something.
+
+## D18. Fallback models cross providers
+- **Decision:** Sonnet 5.5 → `openai/gpt-6.2-sol` → `google/gemini-4-hydrogen` for planner, checker and composer; Haiku 5.5 → `openai/gpt-6-luna` → `google/gemini-3.5-flash-lite` for researcher and extraction. Judge: `openai/gpt-6.2-sol`, deliberately not Claude.
+- **Why:** Similar price and capability tier at each step, and one provider's outage doesn't take a step down. Chosen from OpenRouter's live model list (2026-12-09), filtered to models supporting both tools and structured outputs.
 
 ---
 

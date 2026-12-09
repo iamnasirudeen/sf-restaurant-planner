@@ -6,8 +6,11 @@
     "build": "prisma generate && nest build",
     "dev": "nest start --watch",
     "start": "node dist/main.js",
-    "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
-    "prisma": "prisma"
+    "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
+    "prisma": "prisma",
+    "kb:osm": "tsx scripts/ingest-osm.ts",
+    "kb:crawl": "tsx scripts/crawl-sites.ts",
+    "kb:extract": "tsx scripts/extract-facts.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",
@@ -15,9 +18,15 @@
     "@nestjs/platform-express": "^11.1.0",
     "@planner/shared": "*",
     "@prisma/client": "~6.19.3",
+    "cheerio": "^1.2.0",
     "ioredis": "^5.6.0",
+    "libphonenumber-js": "^1.13.18",
+    "openai": "^7.71.0",
+    "opening_hours": "^3.16.0",
     "reflect-metadata": "^0.2.2",
+    "robots-parser": "^3.1.2",
     "rxjs": "^7.8.2",
+    "unpdf": "^3.0.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {
@@ -25,6 +34,7 @@
     "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
     "prisma": "~6.19.3",
+    "tsx": "^4.23.15",
     "typescript": "~5.9.0"
   }
 }

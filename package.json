@@ -14,7 +14,11 @@
     "dev:api": "npm run build:shared && npm run dev -w @planner/api",
     "dev:web": "npm run build:shared && npm run dev -w @planner/web",
     "db:up": "docker compose up -d",
-    "db:migrate": "npm run prisma -w @planner/api -- migrate dev",
-    "typecheck": "npm run build:shared && npm run typecheck -w @planner/api && npm run typecheck -w @planner/web"
+    "db:migrate": "npm run prisma -w @planner/api -- migrate deploy",
+    "typecheck": "npm run build:shared && npm run typecheck -w @planner/api && npm run typecheck -w @planner/web",
+    "db:new-migration": "npm run prisma -w @planner/api -- migrate dev --create-only --name",
+    "kb:osm": "npm run kb:osm -w @planner/api",
+    "kb:crawl": "npm run kb:crawl -w @planner/api --",
+    "kb:extract": "npm run kb:extract -w @planner/api --"
   }
 }
