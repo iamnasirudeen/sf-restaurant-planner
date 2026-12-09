@@ -1,0 +1,133 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// DEEP: menus, dietary evidence and hours collected from the restaurant's own site.
+/// BASIC: OpenStreetMap fields only. Basic-tier areas always trigger the live web step.
+enum Tier {
+  DEEP
+  BASIC
+}
+
+enum SourceType {
+  OSM
+  WEBSITE
+  WEB_SEARCH
+  MANUAL
+}
+
+enum SpanKind {
+  STEP
+  LLM
+  TOOL
+}
+
+enum RunStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model Restaurant {
+  id           String                   @id @default(cuid())
+  osmId        String?                  @unique
+  name         String
+  address      String
+  lat          Float
+  lng          Float
+  neighborhood String
+  /// E.164, e.g. +14155550123. Required for inclusion in the KB.
+  phone        String
+  /// Required for inclusion in the KB.
+  website      String
+  cuisines     String[]
+  /// 1-4, like $-$$$$
+  priceLevel   Int?
+  entreeMinUsd Int?
+  entreeMaxUsd Int?
+  /// Parsed weekly schedule: { mon: [["11:00","22:00"]], ... }. Never covers holidays.
+  hours        Json?
+  /// Only values backed by a Fact row.
+  dietary      String[]
+  styleTags    String[]
+  /// "resy" | "opentable" | "tock" | "yelp" | "phone" | null
+  reservations String?
+  tier         Tier                     @default(BASIC)
+  /// Full-text search document; maintained by SQL in the migration.
+  searchDoc    Unsupported("tsvector")?
+  facts        Fact[]
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  @@index([neighborhood])
+}
+
+/// Field-level provenance: the answer to "why do we believe this?"
+model Fact {
+  id           String     @id @default(cuid())
+  restaurantId String
+  /// e.g. "hours", "dietary.halal", "price", "reservations", "allergen.peanut"
+  field        String
+  value        Json
+  /// The exact text the claim was taken from.
+  quote        String?
+  sourceUrl    String
+  sourceType   SourceType
+  /// e.g. "osm-tag", "llm-extract:anthropic/claude-haiku-5.5"
+  method       String
+  retrievedAt  DateTime
+  ttlDays      Int
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId, field])
+}
+
+/// One fetched page, so a refresh only re-extracts pages whose content changed.
+model Snapshot {
+  url           String   @id
+  contentHash   String
+  fetchedAt     DateTime
+  httpStatus    Int
+  robotsAllowed Boolean
+}
+
+model Run {
+  id        String    @id @default(cuid())
+  request   Json
+  result    Json?
+  status    RunStatus @default(RUNNING)
+  costUsd   Float?
+  latencyMs Int?
+  error     String?
+  createdAt DateTime  @default(now())
+  spans     Span[]
+}
+
+model Span {
+  id             String    @id
+  runId          String
+  parentId       String?
+  kind           SpanKind
+  name           String
+  status         String
+  modelRequested String?
+  modelServed    String?
+  tokensIn       Int?
+  tokensOut      Int?
+  costUsd        Float?
+  latencyMs      Int?
+  fallbackReason String?
+  input          Json?
+  output         Json?
+  error          String?
+  startedAt      DateTime
+  endedAt        DateTime?
+  run            Run       @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+}
