@@ -24,7 +24,7 @@ import { WebTools, type CassetteMode } from '../../apps/api/src/tools/web';
 import { Tracer } from '../../apps/api/src/trace/tracer';
 import { loadCases, type EvalCase } from './cases';
 import { insertFixtures, removeFixtures } from './fixtures';
-import { grade, snapshotKb, type Grade } from './graders';
+import { grade, snapshotKb, type Grade, type KbSnapshot } from './graders';
 import { judge, type JudgeResult } from './judge';
 
 const ROOT = path.resolve(__dirname, '..');
@@ -53,6 +53,8 @@ export interface CaseResult {
   meta: RunMeta | null;
   error: string | null;
   spans: TraceSpan[];
+  /** The KB rows the graders read, saved so results can be re-graded after the fixtures are gone. */
+  kb: KbSnapshot;
 }
 
 async function runCase(prisma: PrismaClient, llm: OpenRouterClient, web: WebTools, c: EvalCase, rep: number, useJudge: boolean): Promise<CaseResult> {
@@ -79,7 +81,7 @@ async function runCase(prisma: PrismaClient, llm: OpenRouterClient, web: WebTool
   ];
   return {
     id: c.id, group: c.group, rep, why: c.why, dateSpec: c.dateSpec, request: c.request, startedAt: startedAt.toISOString(),
-    pass: failed.length === 0, failed, checks, expectations, judge: j, recommendation: rec, meta, error, spans,
+    pass: failed.length === 0, failed, checks, expectations, judge: j, recommendation: rec, meta, error, spans, kb,
   };
 }
 

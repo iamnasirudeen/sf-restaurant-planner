@@ -27,6 +27,28 @@ npm run dev:api                       # http://localhost:4000/api/health
 npm run dev:web                       # http://localhost:3000
 ```
 
+## Build the knowledge base
+```bash
+npm run kb:osm        # OpenStreetMap -> restaurants with phone + website, placed in DataSF neighborhoods
+npm run kb:crawl      # deep tier only: polite crawl of restaurant sites (robots.txt, 1 req/s per site)
+npm run kb:extract    # deep tier only: facts with verbatim quotes; code drops any quote that doesn't show its value
+npm run kb:sample     # writes data/sample/ (48 restaurants with every fact, plus whole-KB coverage stats)
+```
+What is kept and why: [data/sample/README.md](data/sample/README.md).
+
+## Run the evals
+Definitions of pass, written before the first run: [evals/CHECKS.md](evals/CHECKS.md). Cases: `evals/cases/*.yaml`.
+
+```bash
+npm run eval:validate                    # cases parse, dates resolve
+npm run eval:rule                        # the fallback rule on every case, no model calls
+npm run eval -- --label=mychange         # full run: pipeline + code checks + LLM judge -> evals/results/<stamp>-mychange/
+npm run eval -- --cases=a,b --repeat=2   # selected cases, twice (flags flaky ones)
+npm run eval:label-sheet -- --results=evals/results/<run>   # human labels, judge verdicts hidden
+npm run eval:agreement -- --results=evals/results/<run>     # judge vs human: agreement, kappa, disagreements
+```
+Web results are recorded to `evals/cassettes/web` on the first run and replayed afterwards (`--cassette=auto|record|replay|off`), so reruns see the same web. Model calls are always live.
+
 ## Deploy (Railway)
 Four services in one project: `api` and `web` (built from their Dockerfiles with the repo root as context), plus Postgres and Redis.
 

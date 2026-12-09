@@ -260,6 +260,32 @@ export function grade({ c, rec: raw, meta, spans, kb, runStartedAt, error }: Gra
   // C16 relaxation_offered
   add(checks, 'C16', !rec.noGoodMatch || !!rec.relaxationSuggestion?.trim(), 'noGoodMatch with no relaxation suggestion');
 
+  // ---------- added after the baseline, from error analysis (evals/FAILURES.md) ----------
+
+  // C17 checker_picks_kept: the checker's picks weren't dropped for naming no offered candidate,
+  // and it didn't return picks alongside "no good match". Either one silently empties the answer.
+  {
+    const dropped = spans.filter((s) => s.name === 'checker' && /ignored pick|said noGoodMatch but/.test(s.fallbackReason ?? ''));
+    add(checks, 'C17', dropped.length === 0, dropped.map((s) => s.fallbackReason).join('; '));
+  }
+
+  // C18 year_consistent: a written date ("14 Dec 2025", "Dec 14, 2025") uses the request's year.
+  {
+    const y = Number(c.request.date.slice(0, 4));
+    const composed = [rec.summary, rec.relaxationSuggestion ?? '', ...rec.caveats, ...rec.picks.flatMap((p) => [p.whyItFits, ...p.couldNotVerify, p.callAhead ?? ''])].join('\n');
+    const M = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+    const re = new RegExp(`(?:\\b${M}\\s+\\d{1,2}(?:st|nd|rd|th)?,?\\s+(20\\d\\d))|(?:\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${M},?\\s+(20\\d\\d))`, 'gi');
+    const wrong = [...composed.matchAll(re)].filter((m) => Number(m[1] ?? m[2]) !== y).map((m) => m[0]);
+    add(checks, 'C18', wrong.length === 0, `dates with the wrong year: ${names(wrong)}`);
+  }
+
+  // C19 no_dangling_list: an answer with no picks doesn't point the reader at a list that isn't there.
+  if (rec.noGoodMatch) {
+    const text = [rec.summary, rec.relaxationSuggestion ?? '', ...rec.caveats].join('\n');
+    const m = /\b(below|listed (?:here|above)|all three|these (?:three|picks|options))\b/i.exec(text);
+    add(checks, 'C19', !m, m ? `refers to "${m[0]}" but there are no picks` : '');
+  } else add(checks, 'C19', true);
+
   // ---------- case-specific expectations ----------
   const x = c.expect;
   if (x.web !== 'any') add(expectations, `web=${x.web}`, (x.web === 'required') === meta.webUsed, `web step ${meta.webUsed ? 'ran' : 'did not run'}`);

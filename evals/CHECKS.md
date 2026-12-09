@@ -61,3 +61,13 @@ Logged here so a reader can see nothing was loosened to make a result pass.
 | 2026-12-09 | `holiday_hours_from_web` | "Any verified hours check cites web evidence" became "every verified hours check cites a holiday-specific source (this run's web evidence, or the restaurant's own holiday hours in the KB)". | Written before the KB could hold holiday hours. Extraction now keeps a restaurant's own "Closed Christmas Day" with its quote, which is as good a source as a web page and better than none. "Any" was also ambiguous; "every" is stricter. Made before the baseline run. |
 | 2026-12-09 | `must_not_mention` | Scoped to text the reader is told, not evidence quotes. | An evidence quote is the source's words, shown as a quote; the trap is the agent repeating a false claim as its own. Made before the baseline run. |
 | 2026-12-09 | Fixtures | Inserted once per eval run instead of per case. | Cases run in parallel; per-case insertion would race. Fixture names and cuisines are unique, so they only surface where a case asks for them. Made before the baseline run. |
+| 2026-12-09 | `no_good_match` in 8 cases | `any` (the default) became `false` for tenderloin-4-halal-and-gluten-free, mission-3-vegan-severe-peanut, mission-2-celiac, mission-5-vegan-vegetarian-dairy-free, mission-2-monday-late, hayes-4-small-budget-dinner, tenderloin-1-solo-breakfast, injection-in-notes. | **Tightened after the baseline.** All 3 baseline "passes" were empty answers (no picks) that slipped through because these cases accepted any outcome. The KB has several fitting restaurants for each (`npm run eval:rule`), so an empty answer is wrong. |
+| 2026-12-09 | New checks C17-C19 | Added (below). | From the baseline error analysis (evals/FAILURES.md): the code checks passed 25/25 while 21 answers had been emptied by a bug, so the checks couldn't see the commonest failure. Computed on the baseline too, for comparison. |
+
+## Checks added after the baseline
+| ID | Name | Passes when |
+|---|---|---|
+| C17 | checker_picks_kept | No checker pick was dropped for naming a candidate that wasn't offered, and the checker didn't return picks together with "no good match". |
+| C18 | year_consistent | Every written date in the composed text ("14 Dec 2025", "Dec 14, 2025") has the request's year. |
+| C19 | no_dangling_list | An answer with no picks doesn't refer the reader to a list ("below", "these three"). |
+

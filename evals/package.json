@@ -6,7 +6,9 @@
     "validate": "tsx src/validate-cases.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "rule-check": "tsx src/rule-check.ts",
-    "run": "tsx src/run.ts"
+    "run": "tsx src/run.ts",
+    "label-sheet": "tsx src/labels.ts",
+    "agreement": "tsx src/labels.ts --mode=agreement"
   },
   "dependencies": {
     "@planner/shared": "*",

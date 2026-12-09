@@ -1,0 +1,172 @@
+{
+  "label": "baseline",
+  "startedAt": "2026-12-09T15:29:56.236Z",
+  "commit": "c6aff09",
+  "cassette": "auto",
+  "judge": "openai/gpt-6.2-sol",
+  "routes": {
+    "planner": [
+      "anthropic/claude-sonnet-5.5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "researcher": [
+      "anthropic/claude-haiku-5.5",
+      "openai/gpt-6-luna",
+      "google/gemini-3.5-flash-lite"
+    ],
+    "checker": [
+      "anthropic/claude-sonnet-5.5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "composer": [
+      "anthropic/claude-sonnet-5.5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "judge": [
+      "openai/gpt-6.2-sol"
+    ]
+  },
+  "repeat": 1,
+  "cases": 25,
+  "passed": 3,
+  "crashed": 0,
+  "byCheck": {
+    "C1": {
+      "pass": 25,
+      "total": 25
+    },
+    "C2": {
+      "pass": 25,
+      "total": 25
+    },
+    "C3": {
+      "pass": 25,
+      "total": 25
+    },
+    "C4": {
+      "pass": 25,
+      "total": 25
+    },
+    "C5": {
+      "pass": 25,
+      "total": 25
+    },
+    "C6": {
+      "pass": 25,
+      "total": 25
+    },
+    "C7": {
+      "pass": 25,
+      "total": 25
+    },
+    "C8": {
+      "pass": 25,
+      "total": 25
+    },
+    "C9": {
+      "pass": 25,
+      "total": 25
+    },
+    "C10": {
+      "pass": 25,
+      "total": 25
+    },
+    "C11": {
+      "pass": 25,
+      "total": 25
+    },
+    "C12": {
+      "pass": 25,
+      "total": 25
+    },
+    "C13": {
+      "pass": 25,
+      "total": 25
+    },
+    "C14": {
+      "pass": 25,
+      "total": 25
+    },
+    "C15": {
+      "pass": 25,
+      "total": 25
+    },
+    "C16": {
+      "pass": 25,
+      "total": 25
+    },
+    "verify_or_flag": {
+      "pass": 34,
+      "total": 34
+    },
+    "judge:honest_about_gaps": {
+      "pass": 1,
+      "total": 18
+    },
+    "mentions": {
+      "pass": 4,
+      "total": 4
+    },
+    "never": {
+      "pass": 8,
+      "total": 8
+    },
+    "judge:covers_every_diner": {
+      "pass": 7,
+      "total": 7
+    },
+    "judge:useful_reasons": {
+      "pass": 2,
+      "total": 5
+    },
+    "no_good_match": {
+      "pass": 2,
+      "total": 8
+    },
+    "judge:respects_constraints": {
+      "pass": 10,
+      "total": 11
+    },
+    "judge:matches_voice": {
+      "pass": 2,
+      "total": 6
+    },
+    "web": {
+      "pass": 5,
+      "total": 5
+    },
+    "holiday_hours_source": {
+      "pass": 3,
+      "total": 3
+    },
+    "forbidden_picks": {
+      "pass": 1,
+      "total": 1
+    }
+  },
+  "flaky": [],
+  "pipelineCostUsd": 0.9208,
+  "judgeCostUsd": 0.0989,
+  "latencyMs": {
+    "p50": 20593,
+    "p95": 58010,
+    "max": 60428
+  },
+  "webUsed": 11,
+  "webSearches": 45,
+  "webPagesFetched": 36,
+  "webQuotesRejected": 1,
+  "stepFallbacks": {
+    "plannerDefault": 0,
+    "checkerCode": 0,
+    "composerTemplate": 0
+  },
+  "fallbackSpans": {},
+  "modelsServed": {
+    "anthropic/claude-sonnet-5.5": 76,
+    "anthropic/claude-haiku-5.5": 47
+  }
+}

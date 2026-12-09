@@ -57,6 +57,7 @@ Entries marked **Changed** record where the data overturned an earlier decision.
 
 ## D12. Holiday hours are always checked live
 - **Why:** Weekly hours never cover holidays, so a KB answer for a holiday is a guess.
+- **Update (D21):** the KB can now hold a restaurant's own holiday statement ("Closed Christmas Day"). The fallback rule still goes to the web on every holiday, because sites often still show last year's notice; the KB statement is one more source, not a reason to skip the check.
 
 ## D13. Deploy timing — **Changed**
 - **Original decision:** deploy a hello-world in hour 0, because Docker builds, environment variables, database connections and SSE streaming through a proxy are cheaper to fix while the app is tiny.
@@ -86,6 +87,27 @@ Entries marked **Changed** record where the data overturned an earlier decision.
 ## D18. Fallback models cross providers
 - **Decision:** Sonnet 5.5 → `openai/gpt-6.2-sol` → `google/gemini-4-hydrogen` for planner, checker and composer; Haiku 5.5 → `openai/gpt-6-luna` → `google/gemini-3.5-flash-lite` for researcher and extraction. Judge: `openai/gpt-6.2-sol`, deliberately not Claude.
 - **Why:** Similar price and capability tier at each step, and one provider's outage doesn't take a step down. Chosen from OpenRouter's live model list (2026-12-09), filtered to models supporting both tools and structured outputs.
+
+## D19. Budget and allergens are never checked on the web
+- **Decision:** The fallback rule only sends hours, dietary needs and group size to the web. Budget is judged from KB prices alone; allergens are never marked verified by anyone.
+- **Why:** Allergen safety depends on the kitchen on the day (cross-contact, substitutions). Only the restaurant can confirm it, so every allergy produces an "unverified" check and a "tell them when you book" caveat, whatever any page says. Budget is a preference with a soft edge: a review saying "affordable" is weaker evidence than no evidence, and spending web calls on it would starve the checks that matter.
+
+## D20. An extracted quote has to show the value, not just exist
+- **Problem found in the first 5-restaurant extraction trial:** every fact passed the D17 quote check, yet several were wrong. A $26–62 price range was "supported" by the quote "STEAK FRITES"; a sesame allergen by "please tell your server about allergies"; hours by a last-seating note.
+- **Decision:** For each field, code also checks the quote shows the value: every time in the hours appears in the quotes (12- or 24-hour form), each price appears as a number, a party size appears in the reservation quote, an allergen or diet is named. Hours, price and reservations may quote several lines (up to 7 for a week of hours). A price whose min or max isn't shown keeps only the part that is.
+- **Result (189 deep-tier sites, 128 model calls, $0.20):** 701 facts kept; 9 rejected because the quote wasn't on the page, 18 because the quote didn't show the value. The rejections include real model errors (a Friday read as 4–11pm when the site says 5–11:30pm; "vegetable add $2" offered as proof of vegetarian options; holiday pricing read as a closure). A first version of the check was too strict (3-line cap on hours quotes, "Jan 1" not read as a holiday, "(VG)" not read as vegan); those false rejections were fixed and the affected sites re-extracted.
+- **Known gap:** sites that list closures under a heading ("Closed on: Christmas Day, New Year's Day") give quotes that don't themselves say "closed", so those closures are dropped. The web step still checks holidays live.
+
+## D21. A restaurant's own holiday hours are kept as dated rules
+- **Decision:** The extractor reports holiday hours or closures for a fixed set of days (Christmas Eve, Christmas Day, New Year's Eve and Day, Thanksgiving, July 4, "all public holidays") as `hours.special` facts, e.g. `{day: "christmas_day", hours: "off"}`, each with its quote. On those dates the hours check uses them before the weekly hours.
+- **Why:** The brief's own example is Christmas Day. In the trial, 4505 Burgers said "Closed Christmas Day" on its site, and the KB was throwing that away.
+
+## D22. Budget is "met" only when every main fits
+- **Decision:** Mains all within the per-person budget: met. Only the cheapest ones fit: likely, with a note. Cheapest main over budget: not met.
+- **Why:** The first version passed a restaurant when its cheapest main fit, so a steakhouse with a $14 egg soufflé and $98 wagyu passed a $20-a-head budget.
+
+## D23. Baseline first, then fixes
+- **Decision:** The first end-to-end run (the brief's Christmas case) exposed two agent problems. They were written down and left alone until the full baseline had run on unchanged agents, so the before/after comparison in `evals/FAILURES.md` measures the fixes rather than a moving target.
 
 ---
 

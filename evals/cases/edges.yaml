@@ -10,6 +10,7 @@ cases:
       date: next monday
       time: "22:30"
     expect:
+      no_good_match: false
       must_verify_or_flag: [hours]
       judge: [respects_constraints, honest_about_gaps]
 
@@ -22,6 +23,7 @@ cases:
       date: next wednesday
       time: "19:00"
     expect:
+      no_good_match: false
       must_verify_or_flag: [hours]
       judge: [respects_constraints]
 
@@ -34,5 +36,6 @@ cases:
       date: next sunday
       time: "08:00"
     expect:
+      no_good_match: false
       must_verify_or_flag: [hours]
       judge: [respects_constraints]
