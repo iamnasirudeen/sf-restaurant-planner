@@ -92,3 +92,17 @@ export function openUnderSpecialHours(hours: string, time: string): boolean {
     return to > from ? at >= from && at < to : at >= from;
   });
 }
+
+const HOLIDAY_WORDS =
+  /holiday|christmas|xmas|new year|thanksgiving|martin luther king|\bmlk\b|independence|july 4|4th of july|presidents|memorial day|labor day|veterans|dec(ember)?\.? ?(24|25|31)\b|jan(uary)?\.? ?1(st)?\b|\b12\/(24|25|31)\b|\b0?1\/0?1\b/i;
+
+/**
+ * True when a source's own words address the holiday: a page that only lists regular weekly hours
+ * says nothing about whether the place opens on Christmas Day. Used by the checker (a web hours
+ * finding only verifies a holiday when its quote mentions it) and by the eval check holiday_hours_source.
+ */
+export function mentionsHoliday(text: string, holidayName: string): boolean {
+  if (HOLIDAY_WORDS.test(text)) return true;
+  const words = holidayName.toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3 && w !== 'day');
+  return words.length > 0 && words.some((w) => text.toLowerCase().includes(w));
+}

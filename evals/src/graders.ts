@@ -5,7 +5,7 @@ import { intake } from '../../apps/api/src/agents/intake';
 import { crossedPicks } from '../../apps/api/src/agents/crossed';
 import { voiceViolations } from '../../apps/api/src/agents/voice';
 import { ttlFor } from '../../apps/api/src/kb/freshness';
-import { openStateAt, openUnderSpecialHours } from '../../apps/api/src/kb/hours';
+import { mentionsHoliday, openStateAt, openUnderSpecialHours } from '../../apps/api/src/kb/hours';
 import type { EvalCase } from './cases';
 
 /**
@@ -319,7 +319,8 @@ export function grade({ c, rec: raw, meta, spans, kb, runStartedAt, error }: Gra
       const ok = h.evidenceIds.some((id) => {
         const e = evidence.get(id);
         if (!e) return false;
-        if (e.sourceType === 'web') return Date.parse(e.retrievedAt) >= runStartedAt.getTime() - 1000;
+        // Web evidence counts only if it was found in this run and its quote is about the holiday.
+        if (e.sourceType === 'web') return Date.parse(e.retrievedAt) >= runStartedAt.getTime() - 1000 && mentionsHoliday(e.quote ?? '', intake(c.request).specialDay?.name ?? '');
         return kb.facts[id]?.field === 'hours.special';
       });
       return ok ? [] : [p.name];

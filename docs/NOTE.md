@@ -41,15 +41,43 @@ intake (code) -> planner (LLM) -> search_kb (code) -> fallback rule (code)
 ## Evals
 
 - **25 cases** in six groups ([evals/cases](../evals/cases)): happy paths, dietary combinations, thin areas and holidays (including the brief's own example), impossible requests, seeded traps (a closed restaurant, stale hours, prompt injection in scraped text and in the notes field), and edge times and budgets. Dates are relative ("next christmas"), so cases don't go stale.
-- **Pass was defined before the first run** ([evals/CHECKS.md](../evals/CHECKS.md)): 16 code checks on structure and hard rules, per-case expectations (did the web step run, is "no good match" right, must each pick verify or flag halal, is a holiday's hours source about the holiday), and 5 binary judge criteria. Every later change to a check is logged there with its reason; one loosens a check, and it says why.
+- **Pass was defined before the first run** ([evals/CHECKS.md](../evals/CHECKS.md)): 16 code checks on structure and hard rules, per-case expectations (did the web step run, is "no good match" right, must each pick verify or flag halal, is a holiday's hours source about the holiday), and 5 binary judge criteria. Every later change is logged there with its reason: four checks were added from error analysis (C17–C20), eight cases were tightened, and two changes loosen a check, each saying why.
 - **Graders**:
   - code first: cheap, deterministic, run on every case;
   - then an LLM judge from a different model family, giving pass/fail with a one-line reason rather than a score;
   - human labels to check the judge (`eval:label-sheet` hides the judge's verdicts; `eval:agreement` reports agreement, kappa and every disagreement).
 - **Reproducible**: web results are recorded on the first run and replayed afterwards, so a rerun sees the same web and only the agents vary.
 
-<!-- RESULTS -->
+### What the evals found
+The full error analysis, with the run that found each failure, is in [evals/FAILURES.md](../evals/FAILURES.md). The short version:
+
+| Run | Passing |
+|---|---|
+| baseline | 3/25, and all three were empty answers |
+| final, every case twice | **25/50** (11 and 14) |
+
+- **The hard rules hold.** In the final run, 999 of 1,000 code checks pass: no closed or unreachable restaurant, no violated requirement, nothing unverified left unsaid, every allergy caveated, holiday hours never taken from weekly hours. The one miss (a web find with no website) was fixed and checked.
+- **The biggest bugs were invisible in the trace.** The checker and then the composer named picks by restaurant name instead of ID, so code silently threw away every pick, then every pick's text. The step still showed "ok". The code checks passed 25/25 on empty answers, so four checks were added from these findings (C17–C20).
+- **Fixes exposed the next layer**, five times. The biggest after the baseline:
+  - location always showing "couldn't confirm";
+  - one branch's hours on another branch;
+  - two picks' text swapped, phone number included;
+  - holiday hours verified from a page of regular hours.
+- **One fix caused a regression:** a rule against echoing untrusted safety claims also hid a restaurant's real "free of peanuts" statement. The next run caught it.
+- **The judge was checked as well as the agent.** It caught real problems the code couldn't: another branch's hours, a dish that isn't on the menu, holiday hours from a regular-hours page. It also failed things the code had set up wrong: phone numbers it couldn't see in the evidence, and a test fixture labelled "test data". Those were fixed in the evidence and the fixtures, not by loosening the judge.
+- **What still fails is quality, judged:** 50% `honest_about_gaps`, 25% `matches_voice`, mostly small overclaims ("the closest") and the repetition question below.
+- **The voice holds across models.** Forced onto Opus, the composer passes every code voice rule, and the judge objects to the same thing on both models: the answer shows each gap in three places by design, and the judge reads VOICE.md's "say each uncertainty once" as covering them. That's a rubric decision for the human labels, not something to change after seeing scores.
+- **Seven cases flip between runs.** Claude 5.5 takes no temperature setting, so one run is not proof; the final run is two.
+
+### What the evals can't see
+Whether the KB is true in the world (they prove every fact is quoted, not that the source is current); recall (a better restaurant that retrieval missed); changes on the live web (runs replay recorded results); and the judge's accuracy until it is checked against human labels (`npm run eval:label-sheet`, then `eval:agreement`).
+
+## What I'd do next
+1. Label the final run's judge verdicts by hand and settle the repetition rubric; re-judge if the rubric changes.
+2. A code check for unsupported superlatives and dish names, the commonest remaining overclaims.
+3. A retrieval eval with hand-picked "should appear" lists, to measure recall.
+4. A scheduled re-crawl: hours expire after 21 days, so the deep tier needs refreshing about every three weeks (about $0.20 of model calls each time).
 
 ## Resources
 
-<!-- The brief asks which of its optional resources were used and which helped. That is the candidate's own answer; the design reflects ideas from "Building effective agents" (a fixed workflow, one agent loop) and Hamel Husain's work on evals (read traces, binary judge criteria, check the judge against human labels). -->
+**To fill in before sending:** which of the brief's optional resources you used, and which you found helpful. That is your own answer. For reference, the design follows "Building effective agents" (a fixed workflow with one agent loop, not agents negotiating) and Hamel Husain's approach to evals (read traces, binary judge criteria, check the judge against human labels, turn every failure into a test).

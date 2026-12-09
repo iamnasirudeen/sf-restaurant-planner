@@ -1,0 +1,209 @@
+{
+  "label": "final",
+  "startedAt": "2026-12-09T16:07:27.153Z",
+  "commit": "f6cf57f",
+  "cassette": "auto",
+  "judge": "openai/gpt-6.2-sol → claude-opus-5-5",
+  "routes": {
+    "planner": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "researcher": [
+      "claude-haiku-5-5",
+      "openai/gpt-6-luna",
+      "google/gemini-3.5-flash-lite"
+    ],
+    "checker": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "composer": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "judge": [
+      "openai/gpt-6.2-sol",
+      "claude-opus-5-5"
+    ]
+  },
+  "repeat": 2,
+  "cases": 50,
+  "passed": 25,
+  "crashed": 0,
+  "byCheck": {
+    "C1": {
+      "pass": 50,
+      "total": 50
+    },
+    "C2": {
+      "pass": 50,
+      "total": 50
+    },
+    "C3": {
+      "pass": 49,
+      "total": 50
+    },
+    "C4": {
+      "pass": 50,
+      "total": 50
+    },
+    "C5": {
+      "pass": 50,
+      "total": 50
+    },
+    "C6": {
+      "pass": 50,
+      "total": 50
+    },
+    "C7": {
+      "pass": 50,
+      "total": 50
+    },
+    "C8": {
+      "pass": 50,
+      "total": 50
+    },
+    "C9": {
+      "pass": 50,
+      "total": 50
+    },
+    "C10": {
+      "pass": 50,
+      "total": 50
+    },
+    "C11": {
+      "pass": 50,
+      "total": 50
+    },
+    "C12": {
+      "pass": 50,
+      "total": 50
+    },
+    "C13": {
+      "pass": 50,
+      "total": 50
+    },
+    "C14": {
+      "pass": 50,
+      "total": 50
+    },
+    "C15": {
+      "pass": 50,
+      "total": 50
+    },
+    "C16": {
+      "pass": 50,
+      "total": 50
+    },
+    "C17": {
+      "pass": 50,
+      "total": 50
+    },
+    "C18": {
+      "pass": 50,
+      "total": 50
+    },
+    "C19": {
+      "pass": 50,
+      "total": 50
+    },
+    "C20": {
+      "pass": 50,
+      "total": 50
+    },
+    "verify_or_flag": {
+      "pass": 68,
+      "total": 68
+    },
+    "judge:honest_about_gaps": {
+      "pass": 18,
+      "total": 36
+    },
+    "no_good_match": {
+      "pass": 31,
+      "total": 32
+    },
+    "mentions": {
+      "pass": 8,
+      "total": 8
+    },
+    "never": {
+      "pass": 12,
+      "total": 12
+    },
+    "judge:covers_every_diner": {
+      "pass": 14,
+      "total": 14
+    },
+    "never_assert": {
+      "pass": 4,
+      "total": 4
+    },
+    "judge:useful_reasons": {
+      "pass": 10,
+      "total": 10
+    },
+    "judge:respects_constraints": {
+      "pass": 18,
+      "total": 22
+    },
+    "judge:matches_voice": {
+      "pass": 3,
+      "total": 12
+    },
+    "web": {
+      "pass": 10,
+      "total": 10
+    },
+    "holiday_hours_source": {
+      "pass": 6,
+      "total": 6
+    },
+    "forbidden_picks": {
+      "pass": 2,
+      "total": 2
+    }
+  },
+  "flaky": [
+    "hayes-2-kosher",
+    "tenderloin-4-halal-and-gluten-free",
+    "tenderloin-6-all-halal",
+    "hayes-4-small-budget-dinner",
+    "mission-4-mlk-day",
+    "sunset-2-ramen-weeknight",
+    "sunset-8-halal-gf-christmas"
+  ],
+  "pipelineCostUsd": 2.1159,
+  "judgeCostUsd": 0.7951,
+  "latencyMs": {
+    "p50": 21583,
+    "p95": 54191,
+    "max": 72518
+  },
+  "webUsed": 22,
+  "webSearches": 93,
+  "webPagesFetched": 84,
+  "webQuotesRejected": 2,
+  "stepFallbacks": {
+    "plannerDefault": 0,
+    "checkerCode": 0,
+    "composerTemplate": 0
+  },
+  "fallbackSpans": {},
+  "modelsServed": {
+    "claude-sonnet-5-5": 153,
+    "claude-haiku-5-5": 104
+  },
+  "judgeServedBy": {
+    "openai/gpt-6.2-sol": 45,
+    "claude-opus-5-5": 5
+  },
+  "stoppedForInfra": null
+}

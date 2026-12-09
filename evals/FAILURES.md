@@ -91,9 +91,45 @@ Re-checking F25 on its two cases found three more:
 | F27 | **The composer wrote Shizen's description, and its phone number, under Kitava Kitchen, and the reverse**: the peanut-allergy call-ahead pointed at the wrong restaurant | It decided Shizen was the better top pick and wrote its own order into the checker's slots. No check looked across picks | Code: a pick's text that names another pick (without itself) or carries another pick's phone is repaired once, then replaced with plain code text; composer told to keep the checker's order | **C20** (new); the same function guards the composer |
 | — | Grader: `must_not_assert` failed "Confirm peanut-free preparation with staff"; the judge failed a fixture's "(test data)" address | Grader false positive; an artifact of my fixture | Allow sentences that ask the group to confirm; realistic fixture address (both logged in CHECKS.md) | — |
 
-## After the fixes
+## Final run (`results/20261209-1607-final`, commit f6cf57f, every case twice)
 
-<!-- AFTER -->
+**25/50 runs pass (rep 1: 11/25, rep 2: 14/25).** All 20 code checks hold on all 50 runs except C3 once; every case expectation holds except one `no_good_match` (the same run). What remains is judged quality: `covers_every_diner` 14/14, `useful_reasons` 10/10, `respects_constraints` 18/22, `honest_about_gaps` 18/36, `matches_voice` 3/12. Seven cases flip between reps, so a single run's pass/fail on them is noise. The OpenRouter credit ran out near the end, so 5 of 50 runs were judged by Opus 5.5 instead of GPT-6.2 (recorded in the summary).
+
+Reading the final run's failures found two more agent problems. Both were fixed after the run and checked on the cases they touch, so the final numbers above are the code at f6cf57f.
+
+| # | Failure | Cause | Fix | Checked by |
+|---|---|---|---|---|
+| F28 | North Beach, 12 vegan diners at 2am: a place found on the web with **no website** was picked (C3, and the case expects "no good match") | Nothing required a pick to be reachable | Code: every pick needs a website and a phone (the brief requires both); others can only be named as alternatives | `check-reachable`: now "no good match" |
+| F29 | MLK Day: hours marked **verified** from a web page that lists only regular Monday hours. **Our own `holiday_hours_source` check passed it**; the judge caught it | A web hours finding verified the time whether or not it said anything about the holiday; the check accepted any web evidence from the run | Code: on a holiday, a web hours finding verifies only if its quote mentions the holiday. Check tightened the same way (logged). `npm run eval:regrade` re-applied it to the saved final run: it now fails mission-4-mlk-day rep 2 too | `check-holiday-hours`: all 3 holiday cases now say "regular hours cover it, no holiday notice, call" |
+
+## The voice across models (`results/*-voice-opus-composer`)
+
+The 6 voice-judged cases were re-run with the composer forced onto Opus 5.5, the first model in its fallback chain (GPT, the next, was out of credit), same judge (GPT-6.2).
+
+| Composer | C13 voice rules (code) | Judge `matches_voice` | Fails citing repetition |
+|---|---|---|---|
+| Sonnet 5.5 (final run, 6 cases × 2) | 12/12 | 3/12 | 7 of 9 |
+| Opus 5.5 (6 cases × 1) | 6/6 | 2/6 | 4 of 4 |
+
+The hard voice rules hold on both models, and the judge's complaints are the same on both: an uncertainty "repeated" across the summary, the requirement's status note, the could-not-verify list and the call-ahead. So the voice is consistent across models; what the judge objects to is the answer's structure. That structure shows each gap in the status line, in "couldn't verify" and in the call-ahead on purpose, and F22 made the call-ahead cover every gap. **This is a rubric question, not a model one:** VOICE.md's "say each uncertainty once" was written for prose, and the judge applies it to structured fields. It is not changed here: deciding it after seeing results is the kind of call human labels should settle (`evals/labels/`).
+
+## Progress across runs
+
+| Run | Models via | Passing | Notes |
+|---|---|---|---|
+| baseline | OpenRouter | 3/25 | all 3 passes were empty answers (F1, F7) |
+| fixes-1 | OpenRouter | 2/25 | picks back; exposed F9–F14 |
+| fixes-2 | OpenRouter | 4 of 12 valid | credit ran out mid-run (F18) |
+| fixes-3 | Anthropic | 6/25 | first run on Anthropic's API |
+| final (×2) | Anthropic | 25/50 | code checks 999/1000; 7 flaky cases |
+| post-final checks | Anthropic | targeted | F28 and F29 fixed and checked on their cases |
+
+Not fixed, with reasons:
+- **Invented menu detail** (one run: "grilled chicken enchiladas" when the menu says "Pollo Asado"). The composer sees dish names but not descriptions; a code check would need dish-level matching. Caught by the judge.
+- **Comparisons the material doesn't support** ("the closest", "covers your 6 diners") still appear in about one run in five despite the prompt rule. A code check could flag superlatives; not done.
+- **The repetition rubric question** above, pending human labels.
+
+
 
 ## What these evals cannot see
 
