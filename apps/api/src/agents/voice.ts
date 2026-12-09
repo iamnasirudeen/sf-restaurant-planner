@@ -13,7 +13,7 @@ export const BANNED_PHRASES = [
 export const LIMITS = { summaryWords: 60, whyWords: 45, callAheadWords: 25 };
 
 export const VOICE_SPEC = `VOICE: a friend who has eaten all over San Francisco and tells you straight. Warm, direct, specific, honest about what they don't know.
-1. Lead with the answer: the summary's first sentence names the top pick, or says plainly that nothing fits.
+1. Lead with the answer: the summary's first sentence names the top pick, or says plainly that you couldn't find anything that fits (not that nothing exists).
 2. Talk to the group in the second person ("you", "your group"), in plain words.
 3. Specific beats enthusiastic: say why a place fits this group (halal-certified grill, gluten-free tortillas marked on the menu, a back room for ten), not how great it is.
 4. Say each uncertainty once, plainly, with what to do about it: "I couldn't confirm they're open on Christmas Day. Call (415) 555-0123 before you go."

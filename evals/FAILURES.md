@@ -47,6 +47,20 @@ Not changed, and why:
 - **"Only some mains fit" budgets** (hayes-4, tenderloin-20): the judge fails `respects_constraints` when a pick is "likely" on budget. Whether that is acceptable is a taste call, so it goes to human review.
 - **Judge strictness on daily hours** (treasure-island): the judge said daily 11:00–21:00 hours don't "confirm" a Saturday. They do. This is a candidate judge error for the human labels.
 
+## Third layer: fixes-2 (`results/*-fixes-2`, 12 valid cases, 4 pass)
+
+OpenRouter credit ran out partway through this run; only the 12 cases whose model calls all went through count (the run folder's README lists them). With picks now carrying the composer's own text, the remaining failures were about **how strongly** it states things.
+
+| # | Cases | Failure | Cause | Fix | Caught by now |
+|---|---|---|---|---|---|
+| F15 | 4 | Small overclaims: "the kitchen closes at 21:00" (the source gives the restaurant's closing time), "takes reservations for Wednesday at 19:00" (the source says only that they take reservations), "Big Lantern is open later" (both close at 11pm) | The composer paraphrases facts upward and compares places freely | Composer rule: state each fact at exactly the strength the material gives; no comparisons the material doesn't show | judge `honest_about_gaps` |
+| F16 | 1 | Budget "Mains under $40" marked verified when the dearest main is exactly $40 | **My label**: the rule is "up to $40" but the label said "under" | Label now "Mains up to $40 per person" | judge `honest_about_gaps` |
+| F17 | 1 | "Nothing in Hayes Valley fits your kosher requirement" when it only couldn't confirm one | VOICE.md rule 1 literally said "says plainly that nothing fits" | Rule 1 now: say you couldn't find anything that fits, not that nothing exists | judge `honest_about_gaps` |
+| F18 | 13 (credit-hit) | The runner graded answers produced after the provider refused every call, as if they were agent results | No distinction between product failures and infrastructure failures | The runner marks provider refusals for credit as infrastructure errors, skips the judge, stops the run and says how many cases were graded | the runner itself |
+| F19 | 2 (credit-hit) | With every model down, two answers recommended restaurants from a neighboring area without saying the search had widened (C12) | The fallback template explained widening only when there was no match | Code guarantee: any pick outside the requested area, or any widened search the template writes up, gets a relaxation note | **C12** |
+
+The credit-hit cases were an unplanned test of the fallbacks: with every model refusing, the only hard rule broken was F19.
+
 ## After the fixes
 
 <!-- AFTER -->

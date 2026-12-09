@@ -55,7 +55,11 @@ export interface CaseResult {
   spans: TraceSpan[];
   /** The KB rows the graders read, saved so results can be re-graded after the fixtures are gone. */
   kb: KbSnapshot;
+  /** Set when the provider refused calls for a reason outside the product (out of credit): not graded as an agent result. */
+  infraError: string | null;
 }
+
+const INFRA = /\b402\b|exceed your available credits|insufficient credits|requires more credits/i;
 
 async function runCase(prisma: PrismaClient, llm: OpenRouterClient, web: WebTools, c: EvalCase, rep: number, useJudge: boolean): Promise<CaseResult> {
   const tracer = new Tracer(`eval:${c.id}:${rep}`);
@@ -71,9 +75,11 @@ async function runCase(prisma: PrismaClient, llm: OpenRouterClient, web: WebTool
     error = (e as Error).stack?.slice(0, 1500) ?? String(e);
   }
   const spans = tracer.all();
+  const refused = spans.find((s) => INFRA.test(s.error ?? ''));
+  const infraError = refused ? `provider refused a model call: ${(refused.error ?? '').slice(0, 120)}` : null;
   const kb = await snapshotKb(prisma, rec);
   const { checks, expectations } = grade({ c, rec, meta, spans, kb, runStartedAt: startedAt, error });
-  const j: JudgeResult = rec && useJudge ? await judge(llm, c, rec) : { verdicts: [], modelServed: null, costUsd: 0, error: null };
+  const j: JudgeResult = rec && useJudge && !infraError ? await judge(llm, c, rec) : { verdicts: [], modelServed: null, costUsd: 0, error: null };
   const failed = [
     ...checks.filter((g) => !g.pass).map((g) => g.id),
     ...expectations.filter((g) => !g.pass).map((g) => g.id),
@@ -81,7 +87,7 @@ async function runCase(prisma: PrismaClient, llm: OpenRouterClient, web: WebTool
   ];
   return {
     id: c.id, group: c.group, rep, why: c.why, dateSpec: c.dateSpec, request: c.request, startedAt: startedAt.toISOString(),
-    pass: failed.length === 0, failed, checks, expectations, judge: j, recommendation: rec, meta, error, spans, kb,
+    pass: !infraError && failed.length === 0, failed, checks, expectations, judge: j, recommendation: rec, meta, error, spans, kb, infraError,
   };
 }
 
@@ -238,14 +244,22 @@ async function main() {
   console.log(`${cases.length} cases × ${repeat}, cassette=${cassette}, judge=${info.judge}${fixtures.length ? `, fixtures: ${fixtures.join(', ')}` : ''}`);
   const jobs = Array.from({ length: repeat }, (_, i) => cases.map((c) => ({ c, rep: i + 1 }))).flat();
   let results: CaseResult[] = [];
+  let stopped: string | null = null;
   try {
-    results = await pool(jobs, Number(args.concurrency ?? 4), async ({ c, rep }) => {
+    const all = await pool(jobs, Number(args.concurrency ?? 4), async ({ c, rep }) => {
+      if (stopped) return null;
       const r = await runCase(prisma, llm, web, c, rep, useJudge);
+      if (r.infraError) {
+        // Out of credit is not an agent failure; grading fallback output as if it were would mislead.
+        stopped = r.infraError;
+        console.log(`STOP ${c.id}: ${r.infraError}. Remaining cases skipped; add credit and re-run.`);
+      }
       writeFileSync(path.join(outDir, 'cases', `${c.id}${repeat > 1 ? `.r${rep}` : ''}.json`), JSON.stringify(r, null, 1));
       const t = r.meta ? `${(r.meta.latencyMs / 1000).toFixed(1)} s, $${r.meta.costUsd.toFixed(3)}` : 'crashed';
       console.log(`${r.pass ? 'PASS' : 'FAIL'} ${c.id}${repeat > 1 ? ` r${rep}` : ''} (${t})${r.failed.length ? ` -> ${r.failed.join(', ')}` : ''}`);
       return r;
     });
+    results = all.filter((r): r is CaseResult => !!r && !r.infraError);
   } finally {
     const removed = await removeFixtures(prisma);
     if (removed) console.log(`removed ${removed} fixture restaurant(s)`);
@@ -253,9 +267,10 @@ async function main() {
   }
 
   results.sort((a, b) => a.group.localeCompare(b.group) || a.id.localeCompare(b.id) || a.rep - b.rep);
-  const summary = summarize(results, info);
+  const summary = { ...summarize(results, info), stoppedForInfra: stopped };
   writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify(summary, null, 2));
   writeFileSync(path.join(outDir, 'summary.md'), markdown(summary, results));
+  if (stopped) console.log(`\nRUN INCOMPLETE: ${stopped}. Only ${results.length} of ${jobs.length} cases are graded.`);
   console.log(`\n${summary.passed}/${summary.cases} passed · pipeline $${summary.pipelineCostUsd} + judge $${summary.judgeCostUsd} · p50 ${(summary.latencyMs.p50 / 1000).toFixed(1)} s`);
   console.log(`results: ${path.relative(process.cwd(), outDir)}/summary.md`);
 }

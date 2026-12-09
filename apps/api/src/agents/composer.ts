@@ -54,6 +54,7 @@ ${VOICE_SPEC}
 
 Rules for content:
 - Use ONLY the material given. Don't add prices, hours, dishes, policies or anything else that isn't in it.
+- State each fact at exactly the strength the material gives it: "open until 21:00", not "the kitchen is open until 21:00"; "takes reservations", not "has a table for you at 19:00"; "I couldn't find a kosher restaurant I could confirm", not "there is no kosher restaurant". Don't compare places ("open later", "more room") unless the material shows the difference.
 - For each pick:
   - whyItFits: why it suits THIS group, using its verified and likely facts.
   - couldNotVerify: one short plain line per requirement that is "unverified", plus any "likely" one that matters for safety or the group's plans. Empty if none.
@@ -224,6 +225,12 @@ export async function compose(
   }
 
   let relaxationSuggestion = out?.relaxationSuggestion ?? null;
+  // Honesty guarantee: if a pick comes from a widened search (next-door area, other cuisine), say so,
+  // even when the model is down and the template is writing.
+  const widenedPick = !checked.noGoodMatch && checked.picks.some((p) => ctx.request.neighborhood && p.candidate.neighborhood !== ctx.request.neighborhood);
+  if (!relaxationSuggestion && (widenedPick || (relaxations.length && !checked.noGoodMatch && !out))) {
+    relaxationSuggestion = relaxations.join(' ') || `Some picks are outside ${ctx.request.neighborhood}, in a neighboring area.`;
+  }
   if (checked.noGoodMatch && !relaxationSuggestion) {
     relaxationSuggestion = ctx.adjacentNeighborhoods.length
       ? `Try a nearby area such as ${ctx.adjacentNeighborhoods.slice(0, 2).join(' or ')}, or a different time.`

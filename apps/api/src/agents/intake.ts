@@ -58,7 +58,7 @@ export function intake(request: PlanRequest): PlanContext {
     label: `Open ${dateLabel} at ${request.time}${specialDay ? ` (${specialDay.name})` : ''}`,
     webCheckable: true,
   });
-  if (budgetMax !== null) hard.push({ key: 'budget', label: `Mains under $${budgetMax} per person`, webCheckable: false });
+  if (budgetMax !== null) hard.push({ key: 'budget', label: `Mains up to $${budgetMax} per person`, webCheckable: false });
   if (request.groupSize >= 6) hard.push({ key: 'party_size', label: `Seats a group of ${request.groupSize}`, webCheckable: true });
   for (const n of request.dietary) {
     hard.push({
