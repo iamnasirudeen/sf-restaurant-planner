@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "validate": "tsx src/validate-cases.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "rule-check": "tsx src/rule-check.ts"
   },
   "dependencies": {
     "@planner/shared": "*",

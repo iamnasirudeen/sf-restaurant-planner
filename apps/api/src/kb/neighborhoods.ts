@@ -10,7 +10,7 @@ type Position = [number, number]; // [lng, lat]
 type Ring = Position[];
 type Polygon = Ring[]; // outer ring, then holes
 
-interface Neighborhood {
+export interface Neighborhood {
   name: string;
   polygons: Polygon[];
   bbox: [number, number, number, number]; // minLng, minLat, maxLng, maxLat
