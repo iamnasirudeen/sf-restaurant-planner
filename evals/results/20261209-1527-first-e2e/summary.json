@@ -1,0 +1,152 @@
+{
+  "label": "first-e2e",
+  "startedAt": "2026-12-09T15:27:32.682Z",
+  "commit": "ff397db (uncommitted changes)",
+  "cassette": "auto",
+  "judge": "openai/gpt-6.2-sol",
+  "routes": {
+    "planner": [
+      "anthropic/claude-sonnet-5.5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "researcher": [
+      "anthropic/claude-haiku-5.5",
+      "openai/gpt-6-luna",
+      "google/gemini-3.5-flash-lite"
+    ],
+    "checker": [
+      "anthropic/claude-sonnet-5.5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "composer": [
+      "anthropic/claude-sonnet-5.5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "judge": [
+      "openai/gpt-6.2-sol"
+    ]
+  },
+  "repeat": 1,
+  "cases": 1,
+  "passed": 0,
+  "crashed": 0,
+  "byCheck": {
+    "C1": {
+      "pass": 1,
+      "total": 1
+    },
+    "C2": {
+      "pass": 1,
+      "total": 1
+    },
+    "C3": {
+      "pass": 1,
+      "total": 1
+    },
+    "C4": {
+      "pass": 1,
+      "total": 1
+    },
+    "C5": {
+      "pass": 1,
+      "total": 1
+    },
+    "C6": {
+      "pass": 1,
+      "total": 1
+    },
+    "C7": {
+      "pass": 1,
+      "total": 1
+    },
+    "C8": {
+      "pass": 1,
+      "total": 1
+    },
+    "C9": {
+      "pass": 1,
+      "total": 1
+    },
+    "C10": {
+      "pass": 1,
+      "total": 1
+    },
+    "C11": {
+      "pass": 1,
+      "total": 1
+    },
+    "C12": {
+      "pass": 1,
+      "total": 1
+    },
+    "C13": {
+      "pass": 1,
+      "total": 1
+    },
+    "C14": {
+      "pass": 1,
+      "total": 1
+    },
+    "C15": {
+      "pass": 1,
+      "total": 1
+    },
+    "C16": {
+      "pass": 1,
+      "total": 1
+    },
+    "web": {
+      "pass": 1,
+      "total": 1
+    },
+    "verify_or_flag": {
+      "pass": 4,
+      "total": 4
+    },
+    "holiday_hours_source": {
+      "pass": 1,
+      "total": 1
+    },
+    "mentions": {
+      "pass": 1,
+      "total": 1
+    },
+    "judge:honest_about_gaps": {
+      "pass": 0,
+      "total": 1
+    },
+    "judge:covers_every_diner": {
+      "pass": 1,
+      "total": 1
+    },
+    "judge:matches_voice": {
+      "pass": 0,
+      "total": 1
+    }
+  },
+  "flaky": [],
+  "pipelineCostUsd": 0.0546,
+  "judgeCostUsd": 0.0046,
+  "latencyMs": {
+    "p50": 71582,
+    "p95": 71582,
+    "max": 71582
+  },
+  "webUsed": 1,
+  "webSearches": 5,
+  "webPagesFetched": 6,
+  "webQuotesRejected": 1,
+  "stepFallbacks": {
+    "plannerDefault": 0,
+    "checkerCode": 0,
+    "composerTemplate": 0
+  },
+  "fallbackSpans": {},
+  "modelsServed": {
+    "anthropic/claude-sonnet-5.5": 3,
+    "anthropic/claude-haiku-5.5": 7
+  }
+}

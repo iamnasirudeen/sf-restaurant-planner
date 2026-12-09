@@ -50,6 +50,8 @@ Rules for content:
 const describeFact = (f: KbFact): string => {
   const v = (f.value ?? {}) as Record<string, unknown>;
   if (f.field === 'hours') return `Hours: ${v.oh ?? JSON.stringify(v)}`;
+  if (f.field === 'hours.special') return `Holiday hours (${String(v.day).replace(/_/g, ' ')}): ${v.hours === 'off' ? 'closed' : v.hours}`;
+  if (f.field === 'allergen.policy') return `Allergy policy: ${v.statement}`;
   if (f.field === 'price') return `Mains $${v.entreeMinUsd ?? '?'}-$${v.entreeMaxUsd ?? '?'}`;
   if (f.field.startsWith('dietary.')) return `${f.field.slice(8).replace('_', '-')}: ${v.level}`;
   if (f.field.startsWith('allergen.')) return `${f.field.slice(9).replace('_', ' ')}: ${v.statement}`;

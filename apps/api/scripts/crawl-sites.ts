@@ -14,7 +14,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
 import { DEEP_NEIGHBORHOODS } from '../src/kb/coverage';
-import { fetchPage, FetchOutcome, pickFollowLinks, pool, reservationPlatforms, sleep } from '../src/kb/crawl';
+import { crawlKey, fetchPage, FetchOutcome, pickFollowLinks, pool, reservationPlatforms, sleep } from '../src/kb/crawl';
 
 const DATA = path.resolve(__dirname, '../../../data/raw');
 const PAGES_DIR = path.join(DATA, 'pages');
@@ -40,7 +40,7 @@ async function main() {
 
   let restaurants = await prisma.restaurant.findMany({
     where: { tier: 'DEEP', ...(args.only ? { id: args.only } : {}) },
-    select: { id: true, name: true, website: true, neighborhood: true },
+    select: { id: true, osmId: true, name: true, website: true, neighborhood: true },
     orderBy: { name: 'asc' },
   });
   if (args.limit) restaurants = restaurants.slice(0, Number(args.limit));
@@ -77,6 +77,7 @@ async function main() {
   const summaries = await pool(restaurants, SITES_AT_ONCE, async (r) => {
     const summary = {
       restaurantId: r.id,
+      osmId: r.osmId,
       name: r.name,
       neighborhood: r.neighborhood,
       website: r.website,
@@ -99,7 +100,7 @@ async function main() {
         else summary.failed.push({ url, reason: sub.reason, detail: sub.detail });
       }
     }
-    writeFileSync(path.join(CRAWL_DIR, `${r.id}.json`), JSON.stringify(summary, null, 1));
+    writeFileSync(path.join(CRAWL_DIR, crawlKey(r)), JSON.stringify(summary, null, 1));
     done++;
     if (done % 10 === 0 || done === restaurants.length) console.log(`  ${done}/${restaurants.length} sites`);
     return summary;

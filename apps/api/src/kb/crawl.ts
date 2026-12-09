@@ -245,3 +245,9 @@ export async function pool<T, R>(items: T[], limit: number, fn: (item: T, i: num
   await Promise.all(workers);
   return results;
 }
+
+/**
+ * File name for a restaurant's crawl summary and extraction output. Keyed by the OSM id,
+ * which survives a database reload; the database's own row ids do not.
+ */
+export const crawlKey = (r: { osmId: string | null; id: string }) => (r.osmId ?? r.id).replace(/[^a-z0-9]+/gi, '-') + '.json';

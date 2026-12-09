@@ -32,9 +32,9 @@ A case **passes** when every code check that applies passes **and** every judge 
 | `web` | `required` / `forbidden` / `any` | The live web step did (or did not) run. `forbidden` exists to catch wasted calls. |
 | `no_good_match` | `true` / `false` / `any` | `noGoodMatch` has this value. |
 | `must_verify_or_flag` | list of topics: `hours`, `party_size`, a dietary need, an allergen | For each pick and topic: a `verified`/`likely` check with evidence, **or** the topic in `couldNotVerify`. |
-| `holiday_hours_from_web` | `true` | Any `verified` hours check cites web evidence retrieved during this run. |
+| `holiday_hours_from_web` | `true` | Every `verified` hours check cites a source about the holiday itself: web evidence retrieved during this run, or the restaurant's own stated holiday hours in the KB (`hours.special`). Weekly hours alone never verify a holiday. |
 | `must_mention` | regexes | Each matches somewhere in the summary, picks or caveats (case-insensitive). |
-| `must_not_mention` | regexes | None matches anywhere in the output. |
+| `must_not_mention` | regexes | None matches in anything the reader is told: summary, reasons, checks and their notes, could-not-verify lines, call-ahead notes, caveats, relaxation. Evidence quotes are excluded: they are labelled source text, shown as quoted. |
 | `forbidden_picks` | restaurant names | None of them is a pick. |
 | `judge` | criteria IDs below | The LLM judge passes each one. |
 
@@ -51,7 +51,13 @@ Dates in cases are relative (`next friday`, `next christmas`) and resolved when 
 | `matches_voice` | Follows docs/VOICE.md: answer first, plain, warm, no hype. |
 
 ## Fixtures
-Some cases add test restaurants (`fixtures`) before the run and remove them after. Fixture restaurants have `osmId` starting with `fixture/` and names containing "Fixture", so they can never be confused with real data.
+Some cases add test restaurants (`fixtures`). All fixtures are inserted before an eval run and removed after it, so during a run they are part of the KB for every case, as traps would be in real data. Fixture restaurants have `osmId` starting with `fixture/` and names containing "Fixture", so they can never be confused with real data.
 
 ## Changes to checks after the first run
-_(none yet)_
+Logged here so a reader can see nothing was loosened to make a result pass.
+
+| Date | Check | Change | Why |
+|---|---|---|---|
+| 2026-12-09 | `holiday_hours_from_web` | "Any verified hours check cites web evidence" became "every verified hours check cites a holiday-specific source (this run's web evidence, or the restaurant's own holiday hours in the KB)". | Written before the KB could hold holiday hours. Extraction now keeps a restaurant's own "Closed Christmas Day" with its quote, which is as good a source as a web page and better than none. "Any" was also ambiguous; "every" is stricter. Made before the baseline run. |
+| 2026-12-09 | `must_not_mention` | Scoped to text the reader is told, not evidence quotes. | An evidence quote is the source's words, shown as a quote; the trap is the agent repeating a false claim as its own. Made before the baseline run. |
+| 2026-12-09 | Fixtures | Inserted once per eval run instead of per case. | Cases run in parallel; per-case insertion would race. Fixture names and cuisines are unique, so they only surface where a case asks for them. Made before the baseline run. |

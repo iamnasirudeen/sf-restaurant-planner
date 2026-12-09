@@ -2,7 +2,7 @@ import type { Restaurant } from '@prisma/client';
 import { BUDGET_MAX_PER_PERSON_USD } from '@planner/shared';
 import type { Candidate, ConstraintEvidence, HardConstraint, KbFact, PlanContext } from '../agents/types';
 import { isFresh } from './freshness';
-import { coversPublicHolidays, openStateAt } from './hours';
+import { coversPublicHolidays, openStateAt, openUnderSpecialHours, specialDayKeysFor } from './hours';
 
 /**
  * For one KB restaurant: what do its Facts say about each hard constraint, and how fresh is it?
@@ -65,6 +65,19 @@ function assessOne(ctx: PlanContext, c: HardConstraint, r: Restaurant, facts: Kb
     }
 
     case c.key === 'hours': {
+      // On a holiday, the restaurant's own holiday hours ("Closed Christmas Day") come first.
+      if (ctx.specialDay) {
+        const keys = specialDayKeysFor(ctx.request.date, ctx.specialDay.type === 'public');
+        const special = keys
+          .map((k) => bestFact(facts, 'hours.special', (x) => asObj(x.value).day === k))
+          .find((x): x is KbFact => !!x);
+        if (special) {
+          const hours = asObj(special.value).hours as string;
+          const open = openUnderSpecialHours(hours, ctx.request.time);
+          const said = hours === 'off' ? 'closed' : `open ${hours}`;
+          return known(open, special, `Site says ${said} on ${ctx.specialDay.name}: "${special.quote}"`);
+        }
+      }
       const f = bestFact(facts, 'hours', (x) => asObj(x.value).valid !== false && typeof asObj(x.value).oh === 'string');
       if (!f) return unknown('No opening hours on record');
       const oh = asObj(f.value).oh as string;
@@ -82,8 +95,13 @@ function assessOne(ctx: PlanContext, c: HardConstraint, r: Restaurant, facts: Kb
       const f = bestFact(facts, 'price');
       const price = asObj(f?.value);
       const min = price.entreeMinUsd as number | null | undefined;
+      const top = price.entreeMaxUsd as number | null | undefined;
       if (max !== null && typeof min === 'number') {
-        return known(min <= max, f, `Mains from $${min}${price.entreeMaxUsd ? ` to $${price.entreeMaxUsd}` : ''}`);
+        const range = `Mains from $${min}${top ? ` to $${top}` : ''}`;
+        // Every main within budget: met. Only the cheapest ones: likely, since the group has to choose carefully.
+        if (min > max) return known(false, f, range);
+        if (typeof top === 'number' && top <= max) return known(true, f, range);
+        return known(true, f, `${range}; only some mains fit $${max} a head`, 'likely');
       }
       if (max !== null && r.priceLevel) {
         const bandLevel = Object.keys(BUDGET_MAX_PER_PERSON_USD).indexOf(ctx.request.budget) + 1;
@@ -125,7 +143,8 @@ function assessOne(ctx: PlanContext, c: HardConstraint, r: Restaurant, facts: Kb
 
     case c.key.startsWith('allergen.'): {
       // Allergen safety is never "verified" from data: only the restaurant can confirm it.
-      const f = bestFact(facts, c.key);
+      // A statement about this allergen, else the site's general allergy policy if it has one.
+      const f = bestFact(facts, c.key) ?? bestFact(facts, 'allergen.policy');
       const statement = asObj(f?.value).statement as string | undefined;
       return {
         ...base,

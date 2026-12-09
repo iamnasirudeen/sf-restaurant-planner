@@ -7,14 +7,14 @@
  *   the agent knows to check the live web for them.
  * - Writes data/raw/extract/<id>.json (raw model output + checks) and data/raw/extract-report.json.
  *
- * Run: npm run kb:extract -w @planner/api [-- --limit=N] [-- --only=<id>] [-- --force] [-- --dry]
+ * Run: npm run kb:extract -w @planner/api [-- --limit=N] [-- --only=<id>,<id>] [-- --force] [-- --dry]
  */
 import '../src/env';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Prisma, PrismaClient } from '@prisma/client';
-import { pool } from '../src/kb/crawl';
+import { crawlKey, pool } from '../src/kb/crawl';
 import { deriveRestaurant } from '../src/kb/derive';
 import {
   buildExtractionPrompt,
@@ -80,8 +80,8 @@ async function main() {
   const models = modelsFor('extractor');
 
   let restaurants = await prisma.restaurant.findMany({
-    where: { tier: 'DEEP', ...(args.only ? { id: args.only } : {}) },
-    select: { id: true, name: true },
+    where: { tier: 'DEEP', ...(args.only ? { id: { in: args.only.split(',') } } : {}) },
+    select: { id: true, osmId: true, name: true },
     orderBy: { name: 'asc' },
   });
   if (args.limit) restaurants = restaurants.slice(0, Number(args.limit));
@@ -105,7 +105,7 @@ async function main() {
 
   let done = 0;
   await pool(restaurants, CALLS_AT_ONCE, async (r) => {
-    const crawlFile = path.join(DATA, 'crawl', `${r.id}.json`);
+    const crawlFile = path.join(DATA, 'crawl', crawlKey(r));
     if (!existsSync(crawlFile)) return;
     const summary = JSON.parse(readFileSync(crawlFile, 'utf8')) as CrawlSummary;
     const status = websiteStatus(summary);
@@ -134,7 +134,7 @@ async function main() {
       const pagesKey = createHash('sha1')
         .update(pages.map((p) => `${p.url}#${(p as PageText & { hash: string }).hash}`).join('|'))
         .digest('hex');
-      const savedFile = path.join(EXTRACT_DIR, `${r.id}.json`);
+      const savedFile = path.join(EXTRACT_DIR, crawlKey(r));
       const previous = existsSync(savedFile) ? (JSON.parse(readFileSync(savedFile, 'utf8')) as Saved) : null;
       const prompt = buildExtractionPrompt(r.name, summary.website, pages);
 
