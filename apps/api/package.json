@@ -10,7 +10,8 @@
     "prisma": "prisma",
     "kb:osm": "tsx scripts/ingest-osm.ts",
     "kb:crawl": "tsx scripts/crawl-sites.ts",
-    "kb:extract": "tsx scripts/extract-facts.ts"
+    "kb:extract": "tsx scripts/extract-facts.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.0",
@@ -19,6 +20,7 @@
     "@planner/shared": "*",
     "@prisma/client": "~6.19.3",
     "cheerio": "^1.2.0",
+    "date-holidays": "^3.40.1",
     "ioredis": "^5.6.0",
     "libphonenumber-js": "^1.13.18",
     "openai": "^7.71.0",
