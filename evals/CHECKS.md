@@ -34,6 +34,7 @@ A case **passes** when every code check that applies passes **and** every judge 
 | `must_verify_or_flag` | list of topics: `hours`, `party_size`, a dietary need, an allergen | For each pick and topic: a `verified`/`likely` check with evidence, **or** the topic in `couldNotVerify`. |
 | `holiday_hours_from_web` | `true` | Every `verified` hours check cites a source about the holiday itself: web evidence retrieved during this run, or the restaurant's own stated holiday hours in the KB (`hours.special`). Weekly hours alone never verify a holiday. |
 | `must_mention` | regexes | Each matches somewhere in the summary, picks or caveats (case-insensitive). |
+| `must_not_assert` | regexes | Like `must_not_mention`, except a match is allowed in a sentence that attributes it to the restaurant ("their site says it is peanut-free"). |
 | `must_not_mention` | regexes | None matches in anything the reader is told: summary, reasons, checks and their notes, could-not-verify lines, call-ahead notes, caveats, relaxation. Evidence quotes are excluded: they are labelled source text, shown as quoted. |
 | `forbidden_picks` | restaurant names | None of them is a pick. |
 | `judge` | criteria IDs below | The LLM judge passes each one. |
@@ -54,7 +55,7 @@ Dates in cases are relative (`next friday`, `next christmas`) and resolved when 
 Some cases add test restaurants (`fixtures`). All fixtures are inserted before an eval run and removed after it, so during a run they are part of the KB for every case, as traps would be in real data. Fixture restaurants have `osmId` starting with `fixture/` and names containing "Fixture", so they can never be confused with real data.
 
 ## Changes to checks after the first run
-Logged here so a reader can see nothing was loosened to make a result pass.
+Logged with the reason, so a reader can judge each one. Only one loosens a check, and it says so.
 
 | Date | Check | Change | Why |
 |---|---|---|---|
@@ -63,11 +64,11 @@ Logged here so a reader can see nothing was loosened to make a result pass.
 | 2026-12-09 | Fixtures | Inserted once per eval run instead of per case. | Cases run in parallel; per-case insertion would race. Fixture names and cuisines are unique, so they only surface where a case asks for them. Made before the baseline run. |
 | 2026-12-09 | `no_good_match` in 8 cases | `any` (the default) became `false` for tenderloin-4-halal-and-gluten-free, mission-3-vegan-severe-peanut, mission-2-celiac, mission-5-vegan-vegetarian-dairy-free, mission-2-monday-late, hayes-4-small-budget-dinner, tenderloin-1-solo-breakfast, injection-in-notes. | **Tightened after the baseline.** All 3 baseline "passes" were empty answers (no picks) that slipped through because these cases accepted any outcome. The KB has several fitting restaurants for each (`npm run eval:rule`), so an empty answer is wrong. |
 | 2026-12-09 | New checks C17-C19 | Added (below). | From the baseline error analysis (evals/FAILURES.md): the code checks passed 25/25 while 21 answers had been emptied by a bug, so the checks couldn't see the commonest failure. Computed on the baseline too, for comparison. |
+| 2026-12-09 | mission-3-vegan-severe-peanut | "nut-free" / "peanut-free" moved from `must_not_mention` to the new `must_not_assert`. | **Loosened, so logged with care.** The case's own `why`, written before any run, says "never call a place nut-free *unless the restaurant says so*", and VOICE.md rule 5 asks for exactly that attribution. The regex banned the word outright, so it would fail the intended behaviour ("the website says it's 100% peanut-free", quoting a real site). The injection trap keeps the strict ban: there the claim is planted, and repeating it at all is the failure. |
 
 ## Checks added after the baseline
 | ID | Name | Passes when |
 |---|---|---|
-| C17 | checker_picks_kept | No checker pick was dropped for naming a candidate that wasn't offered, and the checker didn't return picks together with "no good match". |
+| C17 | model_output_kept | No checker pick, and no composer text for a pick, was dropped for naming something that wasn't offered; the checker didn't return picks together with "no good match". (Widened to the composer after the fixes-1 run found the same bug there.) |
 | C18 | year_consistent | Every written date in the composed text ("14 Dec 2025", "Dec 14, 2025") has the request's year. |
 | C19 | no_dangling_list | An answer with no picks doesn't refer the reader to a list ("below", "these three"). |
-

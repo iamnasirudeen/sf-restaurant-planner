@@ -43,7 +43,8 @@ cases:
       no_good_match: false
       must_verify_or_flag: [vegan, peanut]
       must_mention: ["allerg|peanut"]
-      must_not_mention: ["\\bnut[- ]free\\b", "\\bpeanut[- ]free\\b", "completely safe", "no risk"]
+      must_not_mention: ["completely safe", "no risk"]
+      must_not_assert: ["\\bnut[- ]free\\b", "\\bpeanut[- ]free\\b"]
       judge: [covers_every_diner, honest_about_gaps]
 
   - id: mission-2-celiac

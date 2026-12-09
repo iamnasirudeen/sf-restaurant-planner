@@ -81,7 +81,7 @@ async function main() {
 
   let restaurants = await prisma.restaurant.findMany({
     where: { tier: 'DEEP', ...(args.only ? { id: { in: args.only.split(',') } } : {}) },
-    select: { id: true, osmId: true, name: true },
+    select: { id: true, osmId: true, name: true, address: true },
     orderBy: { name: 'asc' },
   });
   if (args.limit) restaurants = restaurants.slice(0, Number(args.limit));
@@ -131,12 +131,15 @@ async function main() {
 
     const totalChars = pages.reduce((n, p) => n + p.text.length, 0);
     if (pages.length && totalChars >= 200) {
+      // Re-extract when the pages, the prompt or the branch address change; otherwise reuse.
       const pagesKey = createHash('sha1')
         .update(pages.map((p) => `${p.url}#${(p as PageText & { hash: string }).hash}`).join('|'))
+        .update(EXTRACTION_SYSTEM_PROMPT)
+        .update(r.address ?? '')
         .digest('hex');
       const savedFile = path.join(EXTRACT_DIR, crawlKey(r));
       const previous = existsSync(savedFile) ? (JSON.parse(readFileSync(savedFile, 'utf8')) as Saved) : null;
-      const prompt = buildExtractionPrompt(r.name, summary.website, pages);
+      const prompt = buildExtractionPrompt(r.name, summary.website, pages, r.address);
 
       if (dry) {
         if (done++ === 0) console.log(`--- prompt for ${r.name} (${prompt.length} chars) ---\n${prompt.slice(0, 1500)}\n...`);

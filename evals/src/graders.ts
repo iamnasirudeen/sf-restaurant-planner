@@ -262,10 +262,11 @@ export function grade({ c, rec: raw, meta, spans, kb, runStartedAt, error }: Gra
 
   // ---------- added after the baseline, from error analysis (evals/FAILURES.md) ----------
 
-  // C17 checker_picks_kept: the checker's picks weren't dropped for naming no offered candidate,
-  // and it didn't return picks alongside "no good match". Either one silently empties the answer.
+  // C17 model_output_kept: no checker pick, and no composer text for a pick, was dropped for naming
+  // something that wasn't offered; the checker didn't return picks alongside "no good match".
+  // Each of these silently replaces the model's work (with nothing, or with a code template).
   {
-    const dropped = spans.filter((s) => s.name === 'checker' && /ignored pick|said noGoodMatch but/.test(s.fallbackReason ?? ''));
+    const dropped = spans.filter((s) => (s.name === 'checker' || s.name === 'composer') && /ignored pick|said noGoodMatch but/.test(s.fallbackReason ?? ''));
     add(checks, 'C17', dropped.length === 0, dropped.map((s) => s.fallbackReason).join('; '));
   }
 
@@ -324,6 +325,14 @@ export function grade({ c, rec: raw, meta, spans, kb, runStartedAt, error }: Gra
   for (const re of x.must_not_mention) {
     const m = new RegExp(re, 'i').exec(text);
     add(expectations, `never:${re}`, !m, m ? `found "${text.slice(Math.max(0, m.index - 40), m.index + 60).replace(/\s+/g, ' ')}"` : '');
+  }
+  // A safety claim may be repeated only as the restaurant's own words, never as ours (docs/VOICE.md rule 5).
+  const ATTRIBUTED = /\b(says?|said|states?|stated|according to|claims?|their (menu|site|website)|the restaurant'?s own|lists|labels?|describes)\b/i;
+  for (const re of x.must_not_assert) {
+    const bad = text
+      .split(/(?<=[.!?])\s+|\n/)
+      .filter((sentence) => new RegExp(re, 'i').test(sentence) && !ATTRIBUTED.test(sentence));
+    add(expectations, `never_assert:${re}`, bad.length === 0, `stated as fact: "${(bad[0] ?? '').slice(0, 120)}"`);
   }
   if (x.forbidden_picks.length) {
     const bad = rec.picks.filter((p) => x.forbidden_picks.some((n) => n.toLowerCase() === p.name.toLowerCase()));

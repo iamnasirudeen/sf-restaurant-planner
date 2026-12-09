@@ -1,7 +1,7 @@
 import type { Restaurant } from '@prisma/client';
 import { BUDGET_MAX_PER_PERSON_USD } from '@planner/shared';
 import type { Candidate, ConstraintEvidence, HardConstraint, KbFact, PlanContext } from '../agents/types';
-import { isFresh } from './freshness';
+import { isFresh, ttlFor } from './freshness';
 import { coversPublicHolidays, openStateAt, openUnderSpecialHours, specialDayKeysFor } from './hours';
 
 /**
@@ -60,8 +60,9 @@ function assessOne(ctx: PlanContext, c: HardConstraint, r: Restaurant, facts: Kb
 
   switch (true) {
     case c.key === 'location': {
-      if (!inFallbackArea) return { ...base, satisfied: true, strength: 'strong', freshness: 'fresh', evidenceIds: [], note: null };
-      return { ...base, satisfied: true, strength: 'likely', freshness: 'fresh', evidenceIds: [], note: `Next door, in ${r.neighborhood}` };
+      const loc = [locationFactId(r)];
+      if (!inFallbackArea) return { ...base, satisfied: true, strength: 'strong', freshness: 'fresh', evidenceIds: loc, note: null };
+      return { ...base, satisfied: true, strength: 'likely', freshness: 'fresh', evidenceIds: loc, note: `Next door, in ${r.neighborhood}` };
     }
 
     case c.key === 'hours': {
@@ -163,6 +164,26 @@ function ageDays(f: KbFact): number {
   return Math.round((Date.now() - Date.parse(f.retrievedAt)) / 86_400_000);
 }
 
+/**
+ * The neighborhood comes from the restaurant's own record (OSM coordinates placed in a DataSF
+ * neighborhood), not from a Fact row. It still needs an evidence item so a "verified" location
+ * cites something checkable: the OSM record and its address.
+ */
+const locationFactId = (r: Restaurant) => `location:${r.id}`;
+function locationFact(r: Restaurant): KbFact {
+  return {
+    id: locationFactId(r),
+    field: 'location',
+    value: { neighborhood: r.neighborhood, address: r.address, lat: r.lat, lng: r.lng },
+    quote: r.address ?? `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`,
+    sourceUrl: r.osmId && /^(node|way|relation)\//.test(r.osmId) ? `https://www.openstreetmap.org/${r.osmId}` : r.website,
+    sourceType: 'OSM',
+    retrievedAt: r.updatedAt.toISOString(),
+    ttlDays: ttlFor('address'),
+    fresh: true,
+  };
+}
+
 export function toCandidate(
   ctx: PlanContext,
   r: Restaurant,
@@ -170,7 +191,7 @@ export function toCandidate(
   score: number,
   requestedNeighborhoods: string[] | null,
 ): Candidate {
-  const facts = rawFacts.map((f) => toKbFact(f));
+  const facts = [...rawFacts.map((f) => toKbFact(f)), locationFact(r)];
   const inFallbackArea = !!requestedNeighborhoods && !requestedNeighborhoods.includes(r.neighborhood);
   return {
     source: 'kb',

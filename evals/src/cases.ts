@@ -37,6 +37,8 @@ const Expect = z.object({
   holiday_hours_from_web: z.boolean().default(false),
   must_mention: z.array(z.string()).default([]),
   must_not_mention: z.array(z.string()).default([]),
+  /** Like must_not_mention, but allowed in a sentence that attributes it to the restaurant ("their site says..."). */
+  must_not_assert: z.array(z.string()).default([]),
   forbidden_picks: z.array(z.string()).default([]),
   judge: z.array(JudgeCriterion).default([]),
 });

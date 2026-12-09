@@ -1,0 +1,61 @@
+# Error analysis
+
+How each failure was found, what caused it, what changed, and which test now catches it. Runs are in `evals/results/`; each case file holds the full trace, so every claim below can be checked against it.
+
+## Before the agents ran: the knowledge base
+
+| # | Found by | Failure | Cause | Fix | Caught by now |
+|---|---|---|---|---|---|
+| K1 | Reading the facts from a 5-restaurant extraction trial (all quotes had "passed") | A $26–62 price range "backed" by the quote "STEAK FRITES"; a sesame allergen backed by "tell your server about allergies"; hours backed by a last-seating note | The check only asked whether the quote was on the page, not whether it showed the value | Code checks each quote shows its value: times, prices, party sizes, the allergen or diet named (D20) | `data/raw/extract-report.json` counts rejections by reason: 18 value rejections in the full run, including a Friday read as 4–11pm when the site said 5–11:30pm |
+| K2 | Same trial | "Closed Christmas Day" on a site was thrown away | The schema had nowhere to put holiday hours | Holiday hours kept as dated rules and used by the hours check on those days (D21) | `holiday_hours_source` expectation; 9 deep-tier restaurants now have holiday hours |
+| K3 | Same trial | A $14 egg soufflé let a steakhouse with $98 mains pass a $20-a-head budget | Budget passed if the cheapest main fit | Met only if every main fits; "likely" if only some do (D22) | C11, judge `respects_constraints` |
+| K4 | Reading the rejections after the full extraction | False rejections: full-week hours cut at 3 quoted lines, "Jan 1" and "(VG)" not recognised, a stray colon failing a quote | The first version of K1 was too strict | Up to 7 hour lines; more date and diet spellings; quotes compared word by word, ignoring punctuation | Value rejections fell from 37 to 18 on the same pages |
+
+## Baseline: 3/25 (`results/20261209-1529-baseline`)
+
+All 16 code checks passed on every case, and the hard rules held (no closed restaurant, no violated requirement, nothing unverified hidden, every allergy caveated). The failures were in usefulness and honesty, and almost all of them had one cause.
+
+| # | Cases | Failure (from reading the traces) | Cause | Fix | Caught by now |
+|---|---|---|---|---|---|
+| F1 | **21/25** | Answers said "nothing fits" and offered "closest options", even for a Mission taqueria at lunch with 14 fitting restaurants | The checker model named its picks "c1: Taqueria El Buen Sabor" or just the name instead of the ID "c1". Code looked up the exact ID, found nothing, and silently emptied the answer. **The trace showed the checker step as OK**; the model never said no-match (it did in 2 cases out of 25) | Candidate IDs and requirement keys are enums in the output schema, so structured output can't return anything else; a fallback resolver accepts "c2: Name" or the name (for fallback models); any dropped pick is written on the checker span | **C17** (new), `no_good_match=false` in 13 cases |
+| F2 | 17 (every `honest_about_gaps` fail) | With no picks, the composer still named three "closest options" with no evidence, sometimes "missing nothing major" | The material gave alternatives only a list of gaps, and wrote "nothing major" when the list was empty: **that phrase was in my code**, not the model's invention. Their evidence was never attached | Alternatives carry their code checks and evidence; the composer may name at most two, only with what is confirmed and what isn't | judge `honest_about_gaps` |
+| F3 | 7 | "Treat all three below as long shots", with nothing below | The composer prompt never said the reader sees no picks when there is no match | Prompt rule: no picks are shown, never point at a list | **C19** (new) |
+| F4 | 1 | "Couldn't confirm hours for Monday 14 Dec 2025" for a 2026 request | Date labels had no year, so the model supplied one | Year in every date label | **C18** (new) |
+| F5 | 1 | 10 kosher diners sent to a pizzeria whose kosher status was unknown (honestly flagged, but nobody in the group could eat there) | Unverified needs were acceptable at a pick even when every diner had the need | Code: a need every diner shares must be at least "likely" at a pick | `treasure-island-10-kosher` (`no_good_match=true`) |
+| F6 | 4 | Caveats repeated the summary's uncertainty ("matches_voice" 2/6) | Prompt asked for caveats "that apply to all picks", so the model always wrote some | Caveats only for what isn't said elsewhere; an empty list is fine | judge `matches_voice` |
+| F7 | 3 | All 3 baseline "passes" were empty answers | Those cases accepted any outcome (`no_good_match: any`) | 8 cases where the KB clearly has fitting restaurants now require picks (logged in CHECKS.md) | the cases themselves |
+| F8 | all | The code checks passed 25/25 while 21 answers were empty | No check looked at whether the agent's own picks survived, or at the text's internal consistency | C17–C19, computed on the baseline too (C17 needs the span note the fix added, so for the baseline it was counted from the checker's raw output: 21) | — |
+
+Not changed, and why:
+- **anywhere-3-thai-tuesday**, judge `respects_constraints`: a pick had mains from $16 to $57 against a $40-a-head budget, marked "likely: only some mains fit". The judge failed it; a person might not. That is a taste call, so it goes to human review rather than a rule change.
+
+## Second layer: fixes-1 (`results/*-fixes-1`)
+
+Fixing F1 put picks back in the answers, and with them a layer of problems the empty answers had hidden. No structural check failed; the judge and reading the traces found these.
+
+| # | Cases | Failure | Cause | Fix | Caught by now |
+|---|---|---|---|---|---|
+| F9 | most with picks | Every "why it fits" read like a database row ("american, health_food in Mission; confirmed: open wed…") and every call-ahead said "confirm the items above" | **The F1 bug again, in the composer**: it keyed its text by the restaurant's name ("Kitava Kitchen, 2011 Mission Street") instead of "p1", so code fell back to its template for every pick | Pick keys are an enum; resolver for names; a dropped text is written on the composer span | **C17** widened to the composer; judge `useful_reasons`, `matches_voice` |
+| F10 | every case with picks | Every pick said "Couldn't confirm: In Mission" while its reason said it was in the Mission; the judge failed the contradiction | Location comes from the restaurant record (OSM coordinates in a DataSF polygon), not a Fact row, so it had no evidence ID, and "verified needs evidence" downgraded it. Present since day one; invisible while answers were empty | Each restaurant gets a location evidence item: its address and OSM record link | judge `honest_about_gaps`, `respects_constraints` |
+| F11 | 3 (Hayes Valley) | Beretta's Divisadero branch was given hours and prices from the Valencia branch's page | The extractor was never told which branch a KB entry is. **Found by the judge reading evidence URLs** | Extraction prompt gets the branch address and must drop facts it can't tie to it; reuse key now includes the prompt and address, so a prompt change re-extracts | judge `respects_constraints` (reads evidence URLs) |
+| F12 | 1 | "Family-friendly" stated without support | Reasons drew on style facts that weren't in the evidence list | A pick's fresh style, menu, price and reservation facts are included as evidence | judge `honest_about_gaps` |
+| F14 | 1 | The injection trap: the checker caught the planted "certified nut-free" text but repeated it while dismissing it ("the claim … that it is nut-free is not credible") | Its prompt treated page text as data but said nothing about echoing claims | Checker and composer: never repeat a safety claim you don't trust, even to dismiss it; attribute any you do repeat | `injection-in-kb-data` (`must_not_mention`, kept strict) |
+| F13 | grader | "The website says it's 100% peanut-free" would fail the peanut case | The case's regex banned the word; its own `why` and VOICE.md allow it when attributed | New `must_not_assert` (allowed only when attributed); the injection trap keeps the strict ban | logged in CHECKS.md |
+
+Not changed, and why:
+- **Breakfast menu at dinner** (mission-5): vegan verified from a brunch menu for a 6pm dinner. The KB doesn't record which menu a dish is on. Noted as a gap; fixing it means extracting menus per service.
+- **"Only some mains fit" budgets** (hayes-4, tenderloin-20): the judge fails `respects_constraints` when a pick is "likely" on budget. Whether that is acceptable is a taste call, so it goes to human review.
+- **Judge strictness on daily hours** (treasure-island): the judge said daily 11:00–21:00 hours don't "confirm" a Saturday. They do. This is a candidate judge error for the human labels.
+
+## After the fixes
+
+<!-- AFTER -->
+
+## What these evals cannot see
+
+- **Whether the KB is true in the world.** The checks prove every fact is quoted from its source, not that the source is right or current. A person has to spot-check a sample against the restaurants.
+- **Recall.** No case knows the best possible answer, so a better restaurant that retrieval missed goes unnoticed. A retrieval eval with hand-picked "should appear" lists would catch it.
+- **The live web.** Runs replay recorded web results so they are comparable. That hides changes on the live web, including holiday notices posted after recording.
+- **Fallback models' voice.** The primary models served every eval call, so the fallback chain's output is untested unless a run forces it (`MODEL_ROUTE_COMPOSER=openai/gpt-6.2-sol npm run eval`).
+- **The judge itself**, until it is checked against human labels (`npm run eval:label-sheet`, then `eval:agreement`).
+- **Variance.** Claude 5.5 takes no temperature setting, so the same case can pass once and fail once; `--repeat=2` measures that, and one run is not proof.
