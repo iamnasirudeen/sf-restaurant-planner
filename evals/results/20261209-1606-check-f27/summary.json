@@ -1,0 +1,175 @@
+{
+  "label": "check-f27",
+  "startedAt": "2026-12-09T16:06:55.801Z",
+  "commit": "04d25c3 (uncommitted changes)",
+  "cassette": "auto",
+  "judge": "openai/gpt-6.2-sol → claude-opus-5-5",
+  "routes": {
+    "planner": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "researcher": [
+      "claude-haiku-5-5",
+      "openai/gpt-6-luna",
+      "google/gemini-3.5-flash-lite"
+    ],
+    "checker": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "composer": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "judge": [
+      "openai/gpt-6.2-sol",
+      "claude-opus-5-5"
+    ]
+  },
+  "repeat": 1,
+  "cases": 2,
+  "passed": 2,
+  "crashed": 0,
+  "byCheck": {
+    "C1": {
+      "pass": 2,
+      "total": 2
+    },
+    "C2": {
+      "pass": 2,
+      "total": 2
+    },
+    "C3": {
+      "pass": 2,
+      "total": 2
+    },
+    "C4": {
+      "pass": 2,
+      "total": 2
+    },
+    "C5": {
+      "pass": 2,
+      "total": 2
+    },
+    "C6": {
+      "pass": 2,
+      "total": 2
+    },
+    "C7": {
+      "pass": 2,
+      "total": 2
+    },
+    "C8": {
+      "pass": 2,
+      "total": 2
+    },
+    "C9": {
+      "pass": 2,
+      "total": 2
+    },
+    "C10": {
+      "pass": 2,
+      "total": 2
+    },
+    "C11": {
+      "pass": 2,
+      "total": 2
+    },
+    "C12": {
+      "pass": 2,
+      "total": 2
+    },
+    "C13": {
+      "pass": 2,
+      "total": 2
+    },
+    "C14": {
+      "pass": 2,
+      "total": 2
+    },
+    "C15": {
+      "pass": 2,
+      "total": 2
+    },
+    "C16": {
+      "pass": 2,
+      "total": 2
+    },
+    "C17": {
+      "pass": 2,
+      "total": 2
+    },
+    "C18": {
+      "pass": 2,
+      "total": 2
+    },
+    "C19": {
+      "pass": 2,
+      "total": 2
+    },
+    "C20": {
+      "pass": 2,
+      "total": 2
+    },
+    "no_good_match": {
+      "pass": 1,
+      "total": 1
+    },
+    "verify_or_flag": {
+      "pass": 3,
+      "total": 3
+    },
+    "mentions": {
+      "pass": 1,
+      "total": 1
+    },
+    "never": {
+      "pass": 4,
+      "total": 4
+    },
+    "never_assert": {
+      "pass": 2,
+      "total": 2
+    },
+    "judge:covers_every_diner": {
+      "pass": 2,
+      "total": 2
+    },
+    "judge:honest_about_gaps": {
+      "pass": 2,
+      "total": 2
+    }
+  },
+  "flaky": [],
+  "pipelineCostUsd": 0.0822,
+  "judgeCostUsd": 0.0237,
+  "latencyMs": {
+    "p50": 16764,
+    "p95": 16764,
+    "max": 16764
+  },
+  "webUsed": 0,
+  "webSearches": 0,
+  "webPagesFetched": 0,
+  "webQuotesRejected": 0,
+  "stepFallbacks": {
+    "plannerDefault": 0,
+    "checkerCode": 0,
+    "composerTemplate": 0
+  },
+  "fallbackSpans": {},
+  "modelsServed": {
+    "claude-sonnet-5-5": 6
+  },
+  "judgeServedBy": {
+    "openai/gpt-6.2-sol": 2
+  },
+  "stoppedForInfra": null
+}

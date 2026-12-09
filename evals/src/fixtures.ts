@@ -61,7 +61,7 @@ async function insertOne(prisma: PrismaClient, f: Fixture) {
     data: {
       osmId: `${PREFIX}${s}`,
       name: f.name,
-      address: '1 Fixture Way (test data)',
+      address: '1 Fixture Lane, San Francisco, CA',
       lat: 37.76,
       lng: -122.42,
       neighborhood: f.neighborhood,

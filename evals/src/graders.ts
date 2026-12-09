@@ -2,6 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import { BUDGET_MAX_PER_PERSON_USD, Recommendation, type TraceSpan } from '@planner/shared';
 import type { RunMeta } from '../../apps/api/src/agents/orchestrator';
 import { intake } from '../../apps/api/src/agents/intake';
+import { crossedPicks } from '../../apps/api/src/agents/crossed';
 import { voiceViolations } from '../../apps/api/src/agents/voice';
 import { ttlFor } from '../../apps/api/src/kb/freshness';
 import { openStateAt, openUnderSpecialHours } from '../../apps/api/src/kb/hours';
@@ -287,6 +288,12 @@ export function grade({ c, rec: raw, meta, spans, kb, runStartedAt, error }: Gra
     add(checks, 'C19', !m, m ? `refers to "${m[0]}" but there are no picks` : '');
   } else add(checks, 'C19', true);
 
+  // C20 pick_text_consistent: no pick's text describes another pick or carries its phone number.
+  {
+    const crossed = crossedPicks(rec.picks.map((p) => ({ name: p.name, phone: p.phone, texts: [p.whyItFits, ...p.couldNotVerify, p.callAhead ?? ''] })));
+    add(checks, 'C20', crossed.length === 0, crossed.map((x) => `${rec.picks[x.index].name}'s text describes ${x.describes}`).join('; '));
+  }
+
   // ---------- case-specific expectations ----------
   const x = c.expect;
   if (x.web !== 'any') add(expectations, `web=${x.web}`, (x.web === 'required') === meta.webUsed, `web step ${meta.webUsed ? 'ran' : 'did not run'}`);
@@ -326,12 +333,14 @@ export function grade({ c, rec: raw, meta, spans, kb, runStartedAt, error }: Gra
     const m = new RegExp(re, 'i').exec(text);
     add(expectations, `never:${re}`, !m, m ? `found "${text.slice(Math.max(0, m.index - 40), m.index + 60).replace(/\s+/g, ' ')}"` : '');
   }
-  // A safety claim may be repeated only as the restaurant's own words, never as ours (docs/VOICE.md rule 5).
+  // A safety claim may be repeated only as the restaurant's own words (docs/VOICE.md rule 5), or as
+  // something the group should ask about ("confirm peanut-free preparation"), never as our own claim.
   const ATTRIBUTED = /\b(says?|said|states?|stated|according to|claims?|their (menu|site|website)|the restaurant'?s own|lists|labels?|describes)\b/i;
+  const ASKED = /\b(confirm|ask|check|verify|whether)\b/i;
   for (const re of x.must_not_assert) {
     const bad = text
       .split(/(?<=[.!?])\s+|\n/)
-      .filter((sentence) => new RegExp(re, 'i').test(sentence) && !ATTRIBUTED.test(sentence));
+      .filter((sentence) => new RegExp(re, 'i').test(sentence) && !ATTRIBUTED.test(sentence) && !ASKED.test(sentence));
     add(expectations, `never_assert:${re}`, bad.length === 0, `stated as fact: "${(bad[0] ?? '').slice(0, 120)}"`);
   }
   if (x.forbidden_picks.length) {
