@@ -1,4 +1,6 @@
 # Local Postgres + Redis for development. Railway provides both in production.
+# A fixed project name keeps container and volume names the same wherever the repo lives.
+name: sf-restaurant-planner
 services:
   postgres:
     image: postgres:16

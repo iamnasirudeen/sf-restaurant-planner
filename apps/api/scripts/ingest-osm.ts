@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Prisma, PrismaClient } from '@prisma/client';
 import type { DietaryNeed } from '@planner/shared';
+import { isDeepNeighborhood } from '../src/kb/coverage';
 import { ttlFor } from '../src/kb/freshness';
 import { isValidOpeningHours } from '../src/kb/hours';
 import { neighborhoodAt } from '../src/kb/neighborhoods';
@@ -170,12 +171,12 @@ async function main() {
       reservations: tags.reservation ?? null,
     };
 
+    const tier = isDeepNeighborhood(neighborhood) ? 'DEEP' : 'BASIC';
     await prisma.$transaction(async (tx) => {
-      // Re-running never downgrades a DEEP restaurant: tier is only set on create.
       const r = await tx.restaurant.upsert({
         where: { osmId },
-        create: { osmId, tier: 'BASIC', ...base },
-        update: base,
+        create: { osmId, tier, ...base },
+        update: { tier, ...base },
       });
       await tx.fact.deleteMany({ where: { restaurantId: r.id, sourceType: 'OSM' } });
       await tx.fact.createMany({ data: facts.map((f) => ({ ...f, restaurantId: r.id })) });
