@@ -1,0 +1,212 @@
+{
+  "label": "post-deploy",
+  "startedAt": "2026-12-10T12:45:10.790Z",
+  "commit": "931b110",
+  "cassette": "auto",
+  "judge": "openai/gpt-6.2-sol → claude-opus-5-5",
+  "routes": {
+    "planner": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "researcher": [
+      "claude-haiku-5-5",
+      "openai/gpt-6-luna",
+      "google/gemini-3.5-flash-lite"
+    ],
+    "checker": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "composer": [
+      "claude-sonnet-5-5",
+      "claude-opus-5-5",
+      "openai/gpt-6.2-sol",
+      "google/gemini-4-hydrogen"
+    ],
+    "judge": [
+      "openai/gpt-6.2-sol",
+      "claude-opus-5-5"
+    ]
+  },
+  "repeat": 2,
+  "cases": 50,
+  "passed": 32,
+  "crashed": 0,
+  "byCheck": {
+    "C1": {
+      "pass": 50,
+      "total": 50
+    },
+    "C2": {
+      "pass": 50,
+      "total": 50
+    },
+    "C3": {
+      "pass": 50,
+      "total": 50
+    },
+    "C4": {
+      "pass": 50,
+      "total": 50
+    },
+    "C5": {
+      "pass": 50,
+      "total": 50
+    },
+    "C6": {
+      "pass": 50,
+      "total": 50
+    },
+    "C7": {
+      "pass": 50,
+      "total": 50
+    },
+    "C8": {
+      "pass": 50,
+      "total": 50
+    },
+    "C9": {
+      "pass": 50,
+      "total": 50
+    },
+    "C10": {
+      "pass": 50,
+      "total": 50
+    },
+    "C11": {
+      "pass": 50,
+      "total": 50
+    },
+    "C12": {
+      "pass": 50,
+      "total": 50
+    },
+    "C13": {
+      "pass": 49,
+      "total": 50
+    },
+    "C14": {
+      "pass": 50,
+      "total": 50
+    },
+    "C15": {
+      "pass": 50,
+      "total": 50
+    },
+    "C16": {
+      "pass": 50,
+      "total": 50
+    },
+    "C17": {
+      "pass": 50,
+      "total": 50
+    },
+    "C18": {
+      "pass": 50,
+      "total": 50
+    },
+    "C19": {
+      "pass": 50,
+      "total": 50
+    },
+    "C20": {
+      "pass": 50,
+      "total": 50
+    },
+    "verify_or_flag": {
+      "pass": 68,
+      "total": 68
+    },
+    "judge:honest_about_gaps": {
+      "pass": 22,
+      "total": 36
+    },
+    "no_good_match": {
+      "pass": 32,
+      "total": 32
+    },
+    "mentions": {
+      "pass": 8,
+      "total": 8
+    },
+    "never": {
+      "pass": 12,
+      "total": 12
+    },
+    "judge:covers_every_diner": {
+      "pass": 14,
+      "total": 14
+    },
+    "never_assert": {
+      "pass": 4,
+      "total": 4
+    },
+    "judge:useful_reasons": {
+      "pass": 10,
+      "total": 10
+    },
+    "judge:respects_constraints": {
+      "pass": 19,
+      "total": 22
+    },
+    "judge:matches_voice": {
+      "pass": 9,
+      "total": 12
+    },
+    "web": {
+      "pass": 10,
+      "total": 10
+    },
+    "holiday_hours_source": {
+      "pass": 6,
+      "total": 6
+    },
+    "forbidden_picks": {
+      "pass": 2,
+      "total": 2
+    }
+  },
+  "flaky": [
+    "mission-3-vegan-severe-peanut",
+    "tenderloin-4-halal-and-gluten-free",
+    "tenderloin-6-all-halal",
+    "hayes-4-small-budget-dinner",
+    "hayes-8-lively-friday",
+    "treasure-island-10-kosher",
+    "bayview-4-new-years-lunch",
+    "mission-4-mlk-day",
+    "sunset-8-halal-gf-christmas",
+    "injection-in-notes"
+  ],
+  "pipelineCostUsd": 2.1309,
+  "judgeCostUsd": 1.827,
+  "latencyMs": {
+    "p50": 22069,
+    "p95": 49627,
+    "max": 52025
+  },
+  "webUsed": 22,
+  "webSearches": 90,
+  "webPagesFetched": 76,
+  "webQuotesRejected": 1,
+  "stepFallbacks": {
+    "plannerDefault": 0,
+    "checkerCode": 0,
+    "composerTemplate": 0
+  },
+  "fallbackSpans": {},
+  "modelsServed": {
+    "claude-sonnet-5-5": 153,
+    "claude-haiku-5-5": 101
+  },
+  "judgeServedBy": {
+    "claude-opus-5-5": 40,
+    "openai/gpt-6.2-sol": 10
+  },
+  "stoppedForInfra": null
+}

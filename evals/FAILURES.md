@@ -111,6 +111,29 @@ Reading the final run's failures found two more agent problems. Both were fixed 
 
 **What the tightened C13 does to the saved final run** (`npm run eval:regrade`, judge verdicts kept): **25 → 19 of 50.** Eight runs now fail C13: six said "the material", and both reps of tenderloin-1-solo-breakfast carried JSON debris. Six of the eight had passed; the other two had already failed on the judge. So 25/50 is the code at f6cf57f judged by the checks of that day; 19/50 is the same answers judged by today's checks. The fixes for F28–F31 are in the code but not yet measured by a full run.
 
+## Post-deploy run (`results/20261210-1245-post-deploy`, commit 931b110, every case twice)
+
+The current code (F28–F31 fixed) on the same 25 cases, the same recorded web and today's checks.
+
+| | Final run (saved answers, today's checks) | Post-deploy run |
+|---|---|---|
+| Runs passing every code check and expectation | 40/50 | **49/50** |
+| Code checks passing | 991/1000 | 999/1000 |
+| "the material" / JSON debris in user-facing text | 8 / 2 | 0 / 0 |
+| Runs passing everything, judge included | 19/50 | 32/50* |
+
+\* **Not a like-for-like judge comparison.** The OpenRouter credit ran out during the run (402 "requires more credits"), so the judge fell back to Opus for 40 of 50 runs; the final run had GPT for 45. Opus is also the agent's own model family. `eval:rejudge` (added for this) re-judges saved answers with one pinned judge; it needs OpenRouter credit to run with GPT. The code-check row doesn't depend on the judge and is the comparable measure. The one remaining code miss is a call-ahead note of 26 words (limit 25).
+
+Judge, for the record: `covers_every_diner` 14/14, `useful_reasons` 10/10, `respects_constraints` 19/22, `honest_about_gaps` 22/36, `matches_voice` 9/12.
+
+Open findings from reading this run (not fixed):
+
+| # | Failure | Cause | Next step |
+|---|---|---|---|
+| F32 | A call-ahead ended `Phone +14155067401.“`, a lone opening quote | A variant of F30's JSON debris that `tidyText` doesn't strip (it handles a trailing quote only before a brace) | Strip an unbalanced trailing quote; C13 to flag it |
+| F33 | "That's from OSM only": jargon the group can't read (judge `matches_voice`) | Evidence is labelled OSM in the material; the model repeats it. 8 times in this run, 18 in the final | Say "OpenStreetMap" or "a public map listing"; add OSM to the voice check |
+| F34 | A status and its own text disagree: hours "verified" while the pick says it couldn't confirm Tuesday hours; halal "verified" while the text says "couldn't confirm beyond the map tag" (judge `honest_about_gaps`) | The composer hedges in prose after the checker marked the status, and nothing compares the two | A check that a requirement marked verified isn't also listed as unconfirmed for that pick |
+
 ## The voice across models (`results/*-voice-opus-composer`)
 
 The 6 voice-judged cases were re-run with the composer forced onto Opus 5.5, the first model in its fallback chain (GPT, the next, was out of credit), same judge (GPT-6.2).
@@ -133,6 +156,7 @@ The hard voice rules hold on both models, and the judge's complaints are the sam
 | final (×2) | Anthropic | 25/50 | code checks 999/1000; 7 flaky cases |
 | post-final checks | Anthropic | targeted | F28 and F29 fixed and checked on their cases |
 | final, re-graded with today's checks | (saved answers) | 19/50 | C13 tightened after F30, F31 (found in production) |
+| post-deploy (×2) | Anthropic | 32/50* | every code check and expectation: 49/50 (final: 40/50 under the same checks). *Judged mostly by Opus: GPT out of credit |
 
 Not fixed, with reasons:
 - **Invented menu detail** (one run: "grilled chicken enchiladas" when the menu says "Pollo Asado"). The composer sees dish names but not descriptions; a code check would need dish-level matching. Caught by the judge.

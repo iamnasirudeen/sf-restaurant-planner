@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SF dining planner architecture</title>
+<meta name="claude:search" content="A technical architecture document for a San Francisco group-dining planner built as a multi-agent system: production URLs and API, a system diagram, how the restaurant knowledge base is built and verified, the agent pipeline, model routing, evaluation results and the key engineering decisions with their trade-offs. Reads like an engineering design review or audit report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering design review for a hiring team, decision first, every figure checkable
+   IDEA the audit report: the finding as title, the system drawn as the main exhibit, exact tables after
+   PICTURE one large system diagram (browser, Railway services, providers, offline KB build) under the title
+   COLOUR white ground, ink #101418, slate zones, one warm-yellow slab behind the key figure only; night #101418
+   TYPE Manrope 700 for titles and figures, Manrope 400 for text
+   LAYOUT title and links across the top, diagram full width beneath, figures in a row; phone: stacked, diagram scrolls */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e8ecf0);--mute:light-dark(#4d5762,#a4aeb9);--zone:light-dark(#eef1f4,#1a2129);--zone2:light-dark(#dde3e9,#242d37);--rule:light-dark(#d3d9df,#2b343e);--yel:#ffd84a;--yelink:#101418}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.4vw,50px);max-width:22ch}h2{font-size:clamp(24px,2.8vw,32px)}h3{font-size:19px;margin-top:1.5em;letter-spacing:-.01em}
+p,li{max-width:72ch}a{color:inherit;text-underline-offset:3px}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18.5px;color:var(--mute);max-width:66ch;margin:0}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 26px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border:1.5px solid var(--ink);border-radius:8px;text-decoration:none;font-weight:600;font-size:15px}
+.btn.main{background:var(--ink);color:var(--bg)}
+.btn:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+figure{margin:0}figcaption{font-size:14px;color:var(--mute);margin-top:10px;max-width:90ch}
+.scroll{overflow-x:auto}.scroll svg{display:block;min-width:960px;width:100%;height:auto;color:var(--ink)}.scroll svg.wide{min-width:1100px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10.5em,1fr));gap:0;border-top:2px solid var(--ink);margin-top:26px}
+.figs div{padding:12px 14px 12px 0;border-bottom:1px solid var(--rule)}
+.figs b{display:block;font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;white-space:nowrap}
+.figs span{font-size:14px;color:var(--mute)}
+.figs .key b{display:inline-block;background:var(--yel);color:var(--yelink);padding:0 8px;margin-left:-8px}
+nav.toc{border-block:1px solid var(--rule);display:flex;gap:4px;white-space:nowrap;overflow-x:auto;padding:6px max(5vw,16px);background:var(--bg)}
+nav.toc a{flex:none;padding:9px 10px;text-decoration:none;font-size:14px;font-weight:600;border-radius:6px}nav.toc a:hover{background:var(--zone)}
+@media(min-width:900px){nav.toc{position:sticky;top:0;z-index:5}}
+html{scroll-padding-top:64px}
+section+section{border-top:1px solid var(--rule)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3.5vw,48px)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;padding:9px 10px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{border-bottom:2px solid var(--ink);font-weight:700}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+code{font-size:.9em;background:var(--zone);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{background:var(--zone);padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:13.5px;line-height:1.5;margin:0}
+pre code{background:none;padding:0}
+.copyrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px}
+button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.funnel{margin:10px 0}.fr{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.5em;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule);font-size:15px}
+.fr i{display:block;height:16px;background:var(--ink);border-radius:2px}.fr i.lt{background:var(--zone2)}.fr .v{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fact{border:1.5px solid var(--ink);border-radius:10px;padding:16px 18px;font-size:14.5px}
+.fact dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0}.fact dt{color:var(--mute)}.fact dd{margin:0;overflow-wrap:anywhere}
+.st{display:inline-block;padding:1px 8px;border-radius:4px;font-size:13px;font-weight:700;white-space:nowrap}
+.st.ok{background:var(--ink);color:var(--bg)}.st.lk{border:1.5px solid var(--ink)}.st.un{border:1.5px dashed var(--mute);color:var(--mute)}.st.no{background:#c8323a;color:#fff}
+.note{background:var(--zone);border-radius:8px;padding:14px 18px;margin:14px 0}.note p{margin:.3em 0}
+.small{font-size:14px;color:var(--mute)}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.fr{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>A group-dining planner that checks every claim before it recommends</h1>
+<p class="lede">A group answers a few preset questions. A fixed pipeline of agents searches a knowledge base of San Francisco restaurants built for this project, goes to the live web only when a written rule says the knowledge base isn't enough, and returns up to three picks. Every requirement on every pick is marked verified, likely, couldn't check or not met, with the quote and the source. The trace of every step and model call is shown beside the answer.</p>
+<div class="links">
+<a class="btn main" href="https://web-production-719da0ec.up.railway.app">Open the live app</a>
+<a class="btn" href="https://api-production-de1ba462.up.railway.app/api/health">API health</a>
+<a class="btn" href="#production">All production URLs</a>
+</div>
+<figure>
+<div class="scroll">
+<svg class="wide" viewBox="0 0 1240 560" role="img" aria-label="System architecture. The browser loads the Next.js web service and calls the NestJS API directly, which streams the trace back. The API reads the knowledge base and writes traces in Postgres, uses Redis for rate limits and a web cache, calls Claude on Anthropic's API, falls back to GPT and Gemini through OpenRouter, and uses Tavily search and restaurant websites for live research. The knowledge base is built offline from OpenStreetMap, DataSF neighborhoods and restaurant websites, then loaded into Postgres.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Manrope,system-ui,sans-serif" fill="currentColor">
+<g fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 4"><rect x="10" y="16" width="150" height="372" rx="10"/><rect x="840" y="16" width="390" height="372" rx="10"/></g>
+<rect x="300" y="16" width="510" height="372" rx="10" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 4"/>
+<g font-size="13" font-weight="700"><text x="26" y="42">User</text><text x="318" y="42">Railway · production</text><text x="858" y="42">External services</text></g>
+<g fill="none" stroke="currentColor" stroke-width="1.5">
+<rect x="26" y="150" width="118" height="80" rx="8"/><rect x="320" y="62" width="220" height="74" rx="8"/>
+<rect x="320" y="166" width="240" height="122" rx="8" stroke-width="2.5"/>
+<rect x="600" y="166" width="200" height="56" rx="8"/><rect x="600" y="250" width="200" height="56" rx="8"/>
+<rect x="870" y="62" width="340" height="56" rx="8"/><rect x="870" y="136" width="340" height="56" rx="8"/><rect x="870" y="210" width="340" height="56" rx="8"/><rect x="870" y="284" width="340" height="56" rx="8"/>
+</g>
+<g font-size="14" font-weight="700"><text x="40" y="182">Browser</text><text x="336" y="90">web · Next.js 16</text><text x="336" y="194">api · NestJS 11</text><text x="616" y="190">Redis</text><text x="616" y="274">Postgres + Prisma</text><text x="886" y="86">Anthropic API</text><text x="886" y="160">OpenRouter</text><text x="886" y="234">Tavily</text><text x="886" y="308">Restaurant websites</text></g>
+<g font-size="12.5" opacity=".85">
+<text x="40" y="202">form, picks,</text><text x="40" y="218">live trace</text>
+<text x="336" y="110">form, results and trace UI</text><text x="336" y="126">standalone Docker image</text>
+<text x="336" y="214">7-step agent pipeline,</text><text x="336" y="230">model router, tracer,</text><text x="336" y="246">zod validation,</text><text x="336" y="262">migrations on start</text>
+<text x="616" y="210">rate limit, 24 h web cache</text><text x="616" y="294">782 restaurants, 4,776 facts</text>
+<text x="886" y="106">Claude Sonnet, Haiku and Opus 5.5</text><text x="886" y="180">GPT and Gemini, cross-provider fallback</text><text x="886" y="254">web_search tool</text><text x="886" y="328">fetch_page tool for live checks</text>
+</g>
+<g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#a)">
+<polyline points="144,170 230,170 230,99 318,99"/><line x1="144" y1="212" x2="318" y2="212"/>
+<line x1="560" y1="194" x2="598" y2="194"/><line x1="560" y1="278" x2="598" y2="278"/>
+<polyline points="500,166 500,146 822,146 822,90 868,90"/><polyline points="530,166 530,156 832,156 832,164 868,164"/>
+<line x1="560" y1="232" x2="868" y2="232"/><polyline points="560,244 850,244 850,312 868,312"/>
+<line x1="700" y1="452" x2="700" y2="308"/>
+</g>
+<g font-size="12" font-weight="600">
+<text x="238" y="92">page</text><text x="164" y="232">POST /api/plans</text><text x="164" y="248">SSE trace stream</text>
+<text x="564" y="188">cache</text><text x="566" y="272">SQL</text>
+<text x="600" y="140">model calls, Claude first</text>
+<text x="336" y="318">live web calls run only</text><text x="336" y="334">when the fallback rule sends them</text>
+<text x="712" y="406">loaded once (pg_restore)</text>
+</g>
+<rect x="10" y="420" width="1220" height="128" rx="10" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="5 4"/>
+<text x="28" y="446" font-size="13" font-weight="700">Offline: building the knowledge base (re-runnable scripts)</text>
+<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="28" y="466" width="180" height="62" rx="8"/><rect x="236" y="466" width="180" height="62" rx="8"/><rect x="444" y="466" width="210" height="62" rx="8"/><rect x="726" y="466" width="220" height="62" rx="8"/><rect x="974" y="466" width="238" height="62" rx="8"/></g>
+<g font-size="13.5" font-weight="700"><text x="42" y="490">OpenStreetMap</text><text x="250" y="490">DataSF</text><text x="458" y="490">Polite crawl</text><text x="740" y="490">Haiku extraction</text><text x="988" y="490">Quote checks in code</text></g>
+<g font-size="12" opacity=".85"><text x="42" y="510">3,231 places → 782 kept</text><text x="250" y="510">neighborhood polygons</text><text x="458" y="510">189 sites, robots.txt, 1 req/s</text><text x="740" y="510">facts with verbatim quotes</text><text x="988" y="510">on the page, shows the value</text></g>
+<g stroke="currentColor" stroke-width="1.5" marker-end="url(#a)"><line x1="208" y1="497" x2="234" y2="497"/><line x1="416" y1="497" x2="442" y2="497"/><line x1="654" y1="497" x2="724" y2="497"/><line x1="946" y1="497" x2="972" y2="497"/></g>
+</g>
+</svg>
+</div>
+<figcaption>The browser calls the API directly; the API holds every key. Live web research runs only when a rule in code says the knowledge base isn't enough. The knowledge base is built offline and loaded into the production database once; refreshing it is a re-run of the same scripts.</figcaption>
+</figure>
+<div class="figs" aria-label="Key figures">
+<div><b>782</b><span>restaurants, each with phone and website</span></div>
+<div><b>4,776</b><span>facts, each with quote, source and expiry</span></div>
+<div class="key"><b>49 / 50</b><span>eval runs pass every code check (current code)</span></div>
+<div><b>$0.04</b><span>model cost per plan</span></div>
+<div><b>22 s</b><span>median time per plan (p95 50 s)</span></div>
+</div>
+</div></header>
+
+<nav class="toc" aria-label="Sections">
+<a href="#production">Production</a><a href="#data">How it finds data</a><a href="#query">At query time</a><a href="#agents">Agent pipeline</a><a href="#honesty">Honesty rules</a><a href="#models">Models</a><a href="#trace">Trace and API</a><a href="#evals">Evaluation</a><a href="#decisions">Decisions</a><a href="#ops">Security and ops</a><a href="#next">Limits and next</a>
+</nav>
+
+<main>
+<section class="band" id="production"><div class="wrap">
+<h2>Production runs on Railway as four services</h2>
+<div class="cols">
+<div>
+<table class="stack"><thead><tr><th>What</th><th>URL</th></tr></thead><tbody>
+<tr><td>Web app</td><td><a href="https://web-production-719da0ec.up.railway.app">web-production-719da0ec.up.railway.app</a></td></tr>
+<tr><td>API base</td><td><code>https://api-production-de1ba462.up.railway.app/api</code></td></tr>
+<tr><td>Health</td><td><a href="https://api-production-de1ba462.up.railway.app/api/health"><code>GET /api/health</code></a> database, cache, time</td></tr>
+<tr><td>Form options</td><td><a href="https://api-production-de1ba462.up.railway.app/api/meta"><code>GET /api/meta</code></a> neighborhoods with counts, cuisines, diets, allergens</td></tr>
+<tr><td>Start a plan</td><td><code>POST /api/plans</code> returns <code>{ runId }</code></td></tr>
+<tr><td>Watch it live</td><td><code>GET /api/plans/:id/stream</code> Server-Sent Events, one per span</td></tr>
+<tr><td>Fetch the result</td><td><code>GET /api/plans/:id</code> request, answer, status, cost, latency, every span</td></tr>
+</tbody></table>
+<p class="small">Each plan costs real model calls, so the API allows 20 per hour per visitor.</p>
+</div>
+<div>
+<table class="stack"><thead><tr><th>Service</th><th>Built from</th><th>Notes</th></tr></thead><tbody>
+<tr><td>web</td><td><code>apps/web/Dockerfile</code></td><td>Next.js standalone server. The API URL is baked in at build time.</td></tr>
+<tr><td>api</td><td><code>apps/api/Dockerfile</code></td><td>Applies Prisma migrations on start, then serves. CORS allows only the web origin.</td></tr>
+<tr><td>Postgres</td><td>Railway template</td><td>Private network only. KB copied once as data (pg_dump / pg_restore).</td></tr>
+<tr><td>Redis</td><td>Railway template</td><td>Rate-limit counters and a 24-hour cache of web results.</td></tr>
+</tbody></table>
+<p class="small">The monorepo uses npm workspaces: <code>packages/shared</code> (zod schemas shared by web, API and evals), <code>apps/api</code>, <code>apps/web</code>, <code>evals</code>.</p>
+</div>
+</div>
+<div class="copyrow"><h3 style="margin:0">Try the API</h3><button type="button" id="copy">Copy</button></div>
+<pre><code id="curl">curl -s -X POST https://api-production-de1ba462.up.railway.app/api/plans \
+  -H 'content-type: application/json' \
+  -d '{"neighborhood":"Sunset/Parkside","groupSize":8,"cuisines":["chinese"],
+       "dietary":[{"need":"halal","count":1},{"need":"gluten_free","count":1}],
+       "allergies":[],"budget":"$$","styles":[],"date":"2026-12-25","time":"19:00"}'
+# then: curl -s https://api-production-de1ba462.up.railway.app/api/plans/&lt;runId&gt;</code></pre>
+<p class="small">That request is the brief's own example: 8 people in the Sunset on Christmas, one halal and one gluten-free diner.</p>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+<h2>The knowledge base is deep in three neighborhoods and thin everywhere else, on purpose</h2>
+<p>Dietary and group fit is the hard part of this product, and only restaurants' own websites state it: OpenStreetMap had one gluten-free tag in the whole Mission. Reading sites well costs time and money, so the knowledge base reads them where it counts and keeps a citywide layer of basics. The live web covers the rest at query time.</p>
+<div class="cols">
+<div>
+<h3>From raw places to checked facts</h3>
+<div class="funnel">
+<div class="fr"><span>Restaurants in OSM (SF)</span><i style="width:100%" class="lt"></i><b class="v">3,231</b></div>
+<div class="fr"><span>With phone and website</span><i style="width:24.2%"></i><b class="v">782</b></div>
+<div class="fr"><span>Deep tier: sites crawled</span><i style="width:5.8%"></i><b class="v">189</b></div>
+<div class="fr"><span>Sites readable</span><i style="width:3.8%"></i><b class="v">123</b></div>
+</div>
+<p class="small">Deep tier: Mission 92, Tenderloin 54, Hayes Valley 43, chosen for cuisine variety, halal coverage and sit-down places that take groups. Of the 189 sites, 27 block bots (left alone: no evasion), 23 are dead (a hint the place may have closed), 15 are built by JavaScript with almost no text, 1 is disallowed by robots.txt. Those restaurants keep their OSM data and are checked live when needed.</p>
+<ol>
+<li><b>OpenStreetMap</b> (ODbL, attributed): every restaurant and independent fast-food place in the city. Kept only with both a phone and a website, which the brief requires. Cafes and branded chains dropped.</li>
+<li><b>DataSF Analysis Neighborhoods</b>: each place assigned by point-in-polygon, so "Mission" means the same thing everywhere.</li>
+<li><b>A polite crawl</b> of deep-tier sites: robots.txt respected, an honest User-Agent, one request per second per site, home page plus up to three menu, hours or contact pages.</li>
+<li><b>Extraction by Claude Haiku</b>: hours, holiday hours as dated rules, prices, dietary options, allergen statements, reservation policy, style and dishes, each with a verbatim quote. The extractor is told the branch address, so one branch's hours never land on another.</li>
+<li><b>Checks in code</b>: a fact is kept only if its quote is on the page word for word (punctuation ignored) <b>and</b> the quote shows the value: every time, price, party size, diet or allergen named. 676 kept, 39 rejected, about $0.19 for the whole tier.</li>
+</ol>
+<p class="small">No Google or Yelp content is stored (their terms forbid it), and no ratings: they say little about whether a halal diner and a celiac can eat at the same table.</p>
+</div>
+<div>
+<h3>Every fact carries its own evidence</h3>
+<div class="fact" aria-label="A real fact from the knowledge base">
+<dl>
+<dt>Restaurant</dt><dd>Kitava Kitchen, 2011 Mission Street</dd>
+<dt>Field</dt><dd><code>dietary.gluten_free</code> = <code>{ level: "yes" }</code></dd>
+<dt>Quote</dt><dd>"100% free of gluten, dairy, soy, peanuts, refined sugar &amp; seed oils."</dd>
+<dt>Source</dt><dd>kitava.com/kitava-mission-district-menus/ (restaurant website)</dd>
+<dt>Method</dt><dd>Haiku extraction, quote verified on the page</dd>
+<dt>Retrieved</dt><dd>9 Dec 2026, expires after 90 days</dd>
+</dl>
+</div>
+<p class="small">A real row from the sample in <code>data/sample/</code>. 4,072 facts come from OSM tags, 704 from restaurants' own websites.</p>
+<h3>Fields, why they're kept, and how long they stay fresh</h3>
+<table class="stack"><thead><tr><th>Field</th><th>Why it's kept</th><th class="n">Expires</th></tr></thead><tbody>
+<tr><td>Name, address, neighborhood</td><td>Identity and the location filter</td><td class="n">365 days</td></tr>
+<tr><td>Phone, website</td><td>Required; the group calls ahead</td><td class="n">180 days</td></tr>
+<tr><td>Weekly hours</td><td>Date and time are hard requirements</td><td class="n">21 days</td></tr>
+<tr><td>Holiday hours</td><td>Holidays break weekly hours</td><td class="n">21 days</td></tr>
+<tr><td>Prices (cheapest, dearest main)</td><td>Budget is a hard requirement</td><td class="n">90 days</td></tr>
+<tr><td>Dietary options</td><td>The core of the product</td><td class="n">90 days</td></tr>
+<tr><td>Allergen statements</td><td>Context only, never verification</td><td class="n">90 days</td></tr>
+<tr><td>Reservations, group policy</td><td>Groups of 6+ need to book</td><td class="n">90 days</td></tr>
+<tr><td>Style tags, dishes</td><td>Soft preferences, concrete reasons</td><td class="n">90–180 days</td></tr>
+</tbody></table>
+<p class="small">An expired fact counts as unverified at query time, which can send the agent to the web. Refreshing is a re-run of <code>kb:crawl</code> and <code>kb:extract</code>; unchanged pages are not sent to the model again.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="query"><div class="wrap">
+<h2>At query time, a rule in code decides whether to search the live web</h2>
+<div class="cols">
+<div>
+<h3>Retrieval</h3>
+<p>Postgres filters for hard constraints plus full-text search (a <code>tsvector</code> over name, cuisines, dishes and dietary tags, GIN-indexed) for soft preferences. Candidates are scored on cuisine match, text rank, dietary match, style and a small bonus for deep-tier entries. If too few fit, the search widens in steps (neighboring areas, then any cuisine) and the answer says so.</p>
+<p><b>No embeddings.</b> The inputs come from a preset form, so they are already structured; semantic search would add a moving part without a query it answers better. A retrieval eval showing wording misses would change that, and pgvector is a small addition.</p>
+</div>
+<div>
+<h3>The fallback rule</h3>
+<p>The agent goes to the live web when <b>any</b> of these is true:</p>
+<ol>
+<li>the requested area is thinly covered (basic tier);</li>
+<li>the date is a public holiday, Christmas Eve or New Year's Eve, where weekly hours don't count;</li>
+<li>fewer than 3 candidates have <b>fresh</b> evidence for every requirement the web could check: hours, each dietary need, and seating for groups of 6 or more.</li>
+</ol>
+<p>It also discovers new restaurants when the area is thin or fewer than 3 candidates survive. Budget and allergens are never checked on the web: only the restaurant can confirm allergen safety, and a review calling a place "affordable" is weaker than no evidence. Because the rule is code, it is tested without a model: <code>npm run eval:rule</code> runs it on all 25 eval cases.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="agents"><div class="wrap">
+<h2>Seven steps, one real agent loop, each step with a fallback</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1200 210" role="img" aria-label="The pipeline: intake, planner, search the knowledge base, the fallback rule, then the web researcher only if needed, then the checker and the composer. Code steps are outlined; model calls are shaded.">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Manrope,system-ui,sans-serif" fill="currentColor">
+<g fill="none" stroke="currentColor" stroke-width="1.5"><rect x="10" y="30" width="140" height="70" rx="8"/><rect x="330" y="30" width="140" height="70" rx="8"/><rect x="490" y="30" width="140" height="70" rx="8"/></g>
+<g fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.5"><rect x="170" y="30" width="140" height="70" rx="8"/><rect x="650" y="120" width="170" height="70" rx="8" stroke-dasharray="6 4"/><rect x="840" y="30" width="160" height="70" rx="8"/><rect x="1020" y="30" width="170" height="70" rx="8"/></g>
+<g font-size="14" font-weight="700"><text x="24" y="58">Intake</text><text x="184" y="58">Planner</text><text x="344" y="58">Search KB</text><text x="504" y="58">Fallback rule</text><text x="664" y="148">Web researcher</text><text x="854" y="58">Checker</text><text x="1034" y="58">Composer</text></g>
+<g font-size="12.5" opacity=".85"><text x="24" y="80">code</text><text x="184" y="80">Sonnet</text><text x="344" y="80">code</text><text x="504" y="80">code</text><text x="664" y="170">Haiku tool loop</text><text x="854" y="80">code + Sonnet</text><text x="1034" y="80">Sonnet + code</text></g>
+<g stroke="currentColor" stroke-width="1.5" fill="none" marker-end="url(#b)"><line x1="150" y1="65" x2="168" y2="65"/><line x1="310" y1="65" x2="328" y2="65"/><line x1="470" y1="65" x2="488" y2="65"/><line x1="630" y1="65" x2="838" y2="65"/><polyline points="560,100 560,155 648,155"/><polyline points="820,155 920,155 920,102"/><line x1="1000" y1="65" x2="1018" y2="65"/></g>
+<g font-size="12" font-weight="600"><text x="660" y="56">KB enough: skip the web</text><text x="568" y="146">web needed</text></g>
+</g>
+</svg>
+</div>
+<figcaption>Outlined boxes are code; shaded boxes call a model. Only the researcher decides its own tool calls. A run has a 90-second budget, and the researcher stops in time to leave 30 seconds for the last two steps.</figcaption>
+</figure>
+<table class="stack"><thead><tr><th>Step</th><th>What it does</th><th>If it fails</th></tr></thead><tbody>
+<tr><td>Intake (code)</td><td>Validates the form with zod, resolves the date and any holiday, builds the hard requirements: location, open at that time, budget, seating for 6+, each diet, each allergy.</td><td>Request rejected with the reason.</td></tr>
+<tr><td>Planner (Sonnet)</td><td>Turns requirements into a search plan: areas and their neighbors, cuisine terms, a dietary strategy (halal plus gluten-free suggests Middle Eastern or Pakistani). Checked against the KB's real labels.</td><td>A plan built in code from the form as given.</td></tr>
+<tr><td>Search KB (code)</td><td>Runs the queries, widens if needed, computes each candidate's status per requirement from its facts.</td><td>The error is shown in the trace.</td></tr>
+<tr><td>Fallback rule (code)</td><td>Decides whether to use the web, and what to verify or discover.</td><td>Not a model call; can't fail that way.</td></tr>
+<tr><td>Web researcher (Haiku)</td><td>Chooses its own <code>web_search</code> (Tavily) and <code>fetch_page</code> calls: up to 12 tool calls, 8 turns, a deadline. A finding is kept only if its quote appears in a page it fetched. Page text is data, never instructions.</td><td>Everything it would have checked stays unverified, and says so.</td></tr>
+<tr><td>Checker (code + Sonnet)</td><td>Code merges web findings and drops anything proven closed or failing. The model picks up to 3 and reads the quotes; it may lower a status, never raise one. Code then clamps every status and drops picks that break a hard rule.</td><td>Ranking by code alone.</td></tr>
+<tr><td>Composer (Sonnet + code)</td><td>Writes the summary, reasons, gaps and call-ahead questions in one voice. Code then guarantees every gap is listed, any allergy gets a caveat, a widened search is explained, and no pick's text describes another pick.</td><td>A plain template in the same voice.</td></tr>
+</tbody></table>
+<p class="small">Model outputs refer to candidates and picks by enum IDs (<code>c1</code>, <code>p1</code>) in the JSON schema. An early eval found both models answering with restaurant names, which code silently dropped while the trace showed "ok".</p>
+</div></section>
+
+<section class="band" id="honesty"><div class="wrap">
+<h2>Code decides what's true; models judge and write</h2>
+<div class="cols">
+<div>
+<table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><span class="st ok">Verified</span></td><td>A fresh source states it explicitly.</td></tr>
+<tr><td><span class="st lk">Likely</span></td><td>A source suggests it but doesn't settle it ("GF options" for a celiac diner).</td></tr>
+<tr><td><span class="st un">Couldn't check</span></td><td>No source either way. Listed under "couldn't verify", with what to ask by phone.</td></tr>
+<tr><td><span class="st no">Not met</span></td><td>A source says no. Never a pick.</td></tr>
+</tbody></table>
+</div>
+<div>
+<h3>Rules enforced in code, whatever a model says</h3>
+<ul>
+<li>Allergens are never "verified". A restaurant's own allergen statement is reported in its words; claims from anywhere else are never repeated.</li>
+<li>A need every diner shares must be at least "likely" for a pick.</li>
+<li>Every pick has a website and a phone number.</li>
+<li>On a holiday, hours verify only from a source that mentions the holiday.</li>
+<li>Nothing unverified can be left out of the answer.</li>
+<li>If nothing fits, it says "I couldn't find anything that fits", names the closest alternatives by what they lack, and suggests what to relax.</li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="models"><div class="wrap">
+<h2>Each step has a model chain across providers</h2>
+<table class="stack"><thead><tr><th>Step</th><th>Chain</th><th>Why</th></tr></thead><tbody>
+<tr><td>Planner, checker, composer</td><td>Claude Sonnet 5.5 → Opus 5.5 → GPT-6.2 → Gemini 4</td><td>Reasoning about constraints and writing in a set voice, at half Opus's price ($2 / $10 per million tokens in / out, against $4 / $20).</td></tr>
+<tr><td>Web researcher, extraction</td><td>Claude Haiku 5.5 → GPT-6 Luna</td><td>High-volume page reading and many calls; the cheapest capable model ($0.10 / $0.50). The quote checks catch its mistakes. It falls back across providers because Claude's thinking blocks are tied to the model that wrote them.</td></tr>
+<tr><td>Eval judge</td><td>GPT-6.2 → Opus 5.5</td><td>A different model family, so the judge doesn't grade its own family's writing.</td></tr>
+</tbody></table>
+<p>One router (<code>apps/api/src/llm/client.ts</code>) walks each chain: Claude model IDs go to Anthropic's API through the official SDK, other providers through OpenRouter. No agent framework: owning the client means every call is traced the same way, with the model requested, the model that served, and every failed attempt. Claude 5.5 takes no temperature setting, so structured output is enforced with a JSON schema and every eval case runs twice.</p>
+</div></section>
+
+<section class="band" id="trace"><div class="wrap">
+<h2>Every step, model call and tool call is a span the user can open</h2>
+<div class="cols">
+<div>
+<p>A span records its parent, the model requested and served, tokens, cost, latency, any fallback reason, and its input and output. Spans stream to the browser as they happen (Server-Sent Events) and are stored in Postgres (<code>Run</code> and <code>Span</code>), so any past run can be replayed. The screen shows the tree with total time, model calls, web calls and cost.</p>
+<h3>One voice, checked in code</h3>
+<p>"A friend who has eaten all over San Francisco and tells you straight": answer first, second person, specific reasons, each uncertainty said plainly with what to do, no safety overclaims, no hype words, emoji or exclamation marks, length limits. The same spec feeds every prompt and a code check; the composer gets one repair if the check fails, so the voice holds whichever model serves.</p>
+</div>
+<div>
+<table><thead><tr><th>A live plan</th><th class="n">Result</th></tr></thead><tbody>
+<tr><td>Mission, 4 people, Mexican, 1 vegetarian</td><td class="n">14.6 s · $0.041</td></tr>
+<tr><td>Path</td><td class="n">KB only, 3 model calls</td></tr>
+<tr><td>Sunset, 4 people, Chinese, 1 halal</td><td class="n">46.9 s · $0.048</td></tr>
+<tr><td>Path</td><td class="n">web: 9 tool calls, 8 model calls</td></tr>
+</tbody></table>
+<p class="small">Two plans run on the production URL on 10 Dec 2026. In the second, halal stayed "couldn't check" at every pick, with a call-ahead question each time, rather than being guessed.</p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="evals"><div class="wrap">
+<h2>Pass was defined before the first run, and every change to it is logged</h2>
+<div class="cols">
+<div>
+<ul>
+<li><b>25 cases</b> in six groups: happy paths, dietary combinations, thin areas and holidays (including the brief's example), impossible requests, seeded traps (a permanently closed restaurant, 200-day-old hours, a prompt injection in scraped menu text and another in the notes field), and edge times and budgets. Dates are relative, so cases don't go stale.</li>
+<li><b>20 code checks</b> (16 written before any run, 4 added from failures): schema, real restaurants, evidence resolves, nothing closed or violated, every diner covered, every gap disclosed, allergy caveat, hours consistent with the cited source, budget, location, voice, time and cost limits, fresh evidence, no pick's text under another pick.</li>
+<li><b>Case expectations</b>: did the web step run when it should, is "no good match" right, does each pick verify or flag the key needs, are holiday hours from a source about the holiday.</li>
+<li><b>An LLM judge</b> with 5 pass/fail criteria and a one-sentence reason each, and a <b>human label sheet</b> that hides the judge's verdicts, with an agreement report (Cohen's kappa).</li>
+<li><b>Reproducible</b>: web results are recorded on the first run and replayed, so reruns see the same web and only the agents vary.</li>
+</ul>
+</div>
+<div>
+<h3>Runs passing every code check and expectation</h3>
+<div class="funnel">
+<div class="fr"><span>Final run, 9 Dec, today's checks</span><i style="width:80%" class="lt"></i><b class="v">40/50</b></div>
+<div class="fr"><span>Current code, 10 Dec</span><i style="width:98%"></i><b class="v">49/50</b></div>
+</div>
+<p class="small">Same 25 cases × 2, same recorded web, same checks. The one remaining miss is a call-ahead note one word over its limit.</p>
+<h3>Runs passing everything, judge included</h3>
+<table><thead><tr><th>Run</th><th class="n">Passing</th></tr></thead><tbody>
+<tr><td>Baseline (all 3 passes were empty answers)</td><td class="n">3/25</td></tr>
+<tr><td>Final, 9 Dec, checks of that day</td><td class="n">25/50</td></tr>
+<tr><td>Same answers, today's stricter voice check</td><td class="n">19/50</td></tr>
+<tr><td>Current code, 10 Dec*</td><td class="n">32/50</td></tr>
+</tbody></table>
+<p class="small">* The judge's first choice (GPT-6.2) ran out of provider credit partway through, so Opus judged 40 of these 50 runs; the final run had GPT for 45 of 50. The judge figures are therefore not a like-for-like comparison. The code checks above don't depend on the judge.</p>
+</div>
+</div>
+<h3>What the evals found, and what each finding changed</h3>
+<table class="stack"><thead><tr><th>Found</th><th>Cause</th><th>Change, and the test that catches it now</th></tr></thead><tbody>
+<tr><td>21 of 25 baseline answers said "nothing fits"; the trace showed the step as OK.</td><td>The model named picks by restaurant name; code looked up IDs and dropped every pick.</td><td>Enum IDs in the schema, a resolver, a trace note on any drop. New check C17.</td></tr>
+<tr><td>One branch carried another branch's hours. Found by the judge reading evidence URLs.</td><td>The extractor didn't know which branch an entry was.</td><td>Branch address in the extraction prompt; re-extracted.</td></tr>
+<tr><td>Two picks' text swapped, phone number included, on a peanut-allergy call-ahead.</td><td>The composer reordered picks and wrote into the wrong slots.</td><td>Code detects text naming another pick or carrying its phone; repairs once, then uses plain text. New check C20.</td></tr>
+<tr><td>Holiday hours "verified" from a page of regular hours; our own check passed it, the judge caught it.</td><td>Web hours verified the time regardless of the holiday.</td><td>On a holiday, hours verify only if the quote mentions it; check tightened and saved runs re-graded.</td></tr>
+<tr><td>In production: "the material says…" and a stray <code>}</code> in user-facing text.</td><td>The model repeated the prompt's own word for its input; structured output left JSON debris.</td><td>Code strips debris; a voice rule and check; the final run re-graded from 25 to 19 rather than keep the old number. Now 0 occurrences in 50 runs.</td></tr>
+</tbody></table>
+<p class="small">The full error analysis (34 failures, each with cause, fix and test; three still open) and the change log of every check, including the two that loosen one, are in <code>evals/FAILURES.md</code> and <code>evals/CHECKS.md</code>.</p>
+</div></section>
+
+<section class="band" id="decisions"><div class="wrap">
+<h2>The decisions that shape the system, with what was rejected</h2>
+<table class="stack"><thead><tr><th>Decision</th><th>Why</th><th>Rejected</th></tr></thead><tbody>
+<tr><td>Depth in three neighborhoods, a thin layer citywide</td><td>Fit lives on restaurant sites; reading them is the cost. The live web covers thin areas.</td><td>Shallow data for the whole city</td></tr>
+<tr><td>A fixed workflow with one agent loop</td><td>Only web research is open-ended. Single structured calls are easier to test, trace and fail gracefully.</td><td>Autonomous agents negotiating with each other</td></tr>
+<tr><td>Every fact stores its quote, source, date and expiry</td><td>"I can't verify that" is only enforceable if every claim traces to a source.</td><td>Free-text profiles per restaurant</td></tr>
+<tr><td>A quote must show the value, not just exist</td><td>A trial "supported" a $26–62 price range with the quote "STEAK FRITES".</td><td>Checking only that the quote is on the page</td></tr>
+<tr><td>Status computed in code; the model may only lower it</td><td>Models overclaim under pressure to be helpful; code can't.</td><td>Letting the model decide verified or not</td></tr>
+<tr><td>The fallback rule in code</td><td>Predictable, testable without a model, cheap.</td><td>A model deciding when to search</td></tr>
+<tr><td>Holidays always checked live</td><td>Sites keep last year's notices; weekly hours never cover holidays.</td><td>Trusting stored holiday hours alone</td></tr>
+<tr><td>Budget and allergens never web-checked</td><td>Allergen safety is the restaurant's to confirm; reviews are weak price evidence.</td><td>Searching reviews for "nut-free" or "cheap"</td></tr>
+<tr><td>Tavily as an explicit tool</td><td>Each search is a visible, cacheable, replayable span, the same for every model.</td><td>A provider's built-in web plugin</td></tr>
+<tr><td>Own thin LLM client</td><td>The trace is part of the product; one place records every call and fallback.</td><td>LangChain, LangGraph, agent SDKs</td></tr>
+<tr><td>Claude on Anthropic's API, others via OpenRouter</td><td>Started on OpenRouter only; when its credit ran out mid-eval, that was a single point of failure.</td><td>One gateway for every model</td></tr>
+<tr><td>Filters and full-text search, no embeddings</td><td>Form inputs are already structured.</td><td>A vector store from day one</td></tr>
+<tr><td>Phone numbers and questions, not phone calls</td><td>"Caller" read as outbound web calls; calling restaurants is intrusive and can't be evaluated.</td><td>An agent that phones restaurants</td></tr>
+<tr><td>No ratings or reviews stored</td><td>Licensed, volatile, and little help for dietary fit.</td><td>Storing Google or Yelp data</td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="ops"><div class="wrap">
+<h2>Keys stay on the server; untrusted text is treated as data</h2>
+<div class="cols">
+<ul>
+<li>API keys live only in Railway service variables. The browser talks to the API, never to a model provider. <code>.env</code> files are git-ignored and excluded from uploads.</li>
+<li>CORS allows only the web origin; 20 plans per hour per visitor, counted in Redis.</li>
+<li>Postgres has no public endpoint. A temporary proxy was opened once to load the knowledge base, then deleted.</li>
+<li>Request bodies are validated with zod before anything runs.</li>
+</ul>
+<ul>
+<li>Scraped pages, web results and the form's notes field are passed to models as data, never instructions. Two eval traps test it: injected "certified nut-free" text in a menu and in the notes.</li>
+<li>Crawling respects robots.txt and rate limits, identifies itself, and never evades bot protection.</li>
+<li>Model cost is computed per call from published prices and shown on every span.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="next"><div class="wrap">
+<h2>What isn't finished, and what would come next</h2>
+<div class="cols">
+<div>
+<h3>Known limits</h3>
+<ul>
+<li><b>The judge isn't validated against people yet.</b> The label sheet is ready; its pass rates are an estimate until then.</li>
+<li><b>Most of the latest run was judged by Opus</b>, not GPT, because the GPT provider ran out of credit; a GPT-only re-judge is pending.</li>
+<li><b>The cross-provider fallback is unfunded</b> for the same reason, so production's chain is in practice Sonnet then Opus.</li>
+<li><b>Open findings from the latest run:</b> a lone quote mark left at the end of one line, "OSM" used as jargon in a few answers, a few answers whose text hedges on something its status marks verified, and small unsupported comparisons ("the closest").</li>
+<li><b>The evals can't see</b> whether a source is still true in the world, a better restaurant that retrieval missed, or changes on the live web after recording.</li>
+</ul>
+</div>
+<div>
+<h3>Next</h3>
+<ol>
+<li>Human labels on the judge, then settle whether showing a gap in three structured places counts as "repetition".</li>
+<li>Code checks for unsupported superlatives and dish names, the commonest remaining overclaims.</li>
+<li>A retrieval eval with hand-picked "should appear" lists, to measure recall.</li>
+<li>A scheduled re-crawl: hours expire after 21 days, so about every three weeks, roughly $0.20 of model calls each time.</li>
+<li>Read real traces from the live app; the first ones already found two voice slips.</li>
+</ol>
+</div>
+</div>
+<footer><p>Restaurant data © OpenStreetMap contributors (ODbL). Neighborhoods: DataSF Analysis Neighborhoods. Figures as of 10 Dec 2026.</p></footer>
+</div></section>
+</main>
+
+<script>
+{
+  const b = document.getElementById('copy');
+  b.addEventListener('click', async () => {
+    const text = document.getElementById('curl').textContent;
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Select and copy'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>

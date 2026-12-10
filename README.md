@@ -2,7 +2,7 @@
 
 A group answers a few preset questions (neighborhood, group size, cuisines, dietary needs and allergies, budget, style, date and time). A multi-agent system searches a self-built knowledge base of San Francisco restaurants first, checks the live web to fill gaps, and recommends where to eat. The screen shows the agent's trace next to its picks.
 
-- Live: https://web-production-719da0ec.up.railway.app (API health: https://api-production-de1ba462.up.railway.app/api/health). Each plan costs real model calls, so the API allows 20 plans per hour per visitor.
+- Live: https://web-production-719da0ec.up.railway.app (API health: https://api-production-de1ba462.up.railway.app/api/health). Architecture and decisions for reviewers: [docs/architecture.html](docs/architecture.html). Each plan costs real model calls, so the API allows 20 plans per hour per visitor.
 - Plan: [docs/PLAN.md](docs/PLAN.md)
 - Decisions and reasons: [docs/DECISIONS.md](docs/DECISIONS.md)
 
@@ -47,6 +47,9 @@ npm run eval -- --label=mychange         # full run: pipeline + code checks + LL
 npm run eval -- --cases=a,b --repeat=2   # selected cases, twice (flags flaky ones)
 npm run eval:label-sheet -- --results=evals/results/<run>   # human labels, judge verdicts hidden
 npm run eval:agreement -- --results=evals/results/<run>     # judge vs human: agreement, kappa, disagreements
+npm run eval:regrade -- --results=evals/results/<run>       # re-apply today's code checks to saved answers, no model calls
+MODEL_ROUTE_JUDGE=openai/gpt-6.2-sol npm run eval:rejudge -- --results=evals/results/<run> [--only-judged-by=claude-opus-5-5]
+                                                            # re-judge saved answers with one pinned judge, to compare runs fairly
 ```
 Web results are recorded to `evals/cassettes/web` on the first run and replayed afterwards (`--cassette=auto|record|replay|off`), so reruns see the same web. Model calls are always live.
 
