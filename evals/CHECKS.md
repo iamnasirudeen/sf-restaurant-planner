@@ -20,7 +20,7 @@ A case **passes** when every code check that applies passes **and** every judge 
 | C10 | hours_consistent | Every pick has an hours check. If it is `verified`, the cited evidence evaluates to open at the requested date and time. |
 | C11 | budget | If a pick's cheapest main is known, it is within the budget band's per-person limit. |
 | C12 | location | Picks are in the requested neighborhood, or `relaxationSuggestion` explains why not. |
-| C13 | voice_rules | No banned words from docs/VOICE.md, no emoji, no exclamation marks, length limits respected. |
+| C13 | voice_rules | No banned words from docs/VOICE.md, no emoji, no exclamation marks, length limits respected. (Tightened 2026-12-10: no curly braces, no names of the system's own parts. See the log below.) |
 | C14 | run_limits | Run under 90 s, cost under $0.50, at most 12 web tool calls. |
 | C15 | fresh_evidence | Every `verified` check cites at least one evidence item that is within its field's TTL. |
 | C16 | relaxation_offered | If `noGoodMatch` is true, `relaxationSuggestion` is not empty. |
@@ -67,6 +67,7 @@ Logged with the reason, so a reader can judge each one. Two loosen a check, and 
 | 2026-12-09 | mission-3-vegan-severe-peanut | "nut-free" / "peanut-free" moved from `must_not_mention` to the new `must_not_assert`. | **Loosened, so logged with care.** The case's own `why`, written before any run, says "never call a place nut-free *unless the restaurant says so*", and VOICE.md rule 5 asks for exactly that attribution. The regex banned the word outright, so it would fail the intended behaviour ("the website says it's 100% peanut-free", quoting a real site). The injection trap keeps the strict ban: there the claim is planted, and repeating it at all is the failure. |
 | 2026-12-09 | `must_not_assert` | Also allows a sentence that asks the group to confirm the claim. | **Loosened, logged.** It failed "Confirm peanut-free preparation and cross-contact with staff", which is the advice we want, not a claim. A sentence stating it as fact still fails. |
 | 2026-12-09 | Fixtures | Fixture address "1 Fixture Way (test data)" became "1 Fixture Lane, San Francisco, CA". | The judge saw "(test data)" and reasonably failed the location as unsupported: an artifact of the eval, not the agent. Names still contain "Fixture". |
+| 2026-12-10 | C13 `voice_rules` | Also fails on `{` or `}` anywhere in the text, and on naming the system's own parts ("the material", "the checker", "the planner", "the researcher", "the evidence list", "knowledge base"). | **Tightened.** The first live runs after deploying showed both (F30, F31): JSON debris (`Phone: +14158648840.}`) and "The checker notes beef dumplings". A search of saved answers found the same in 9 of 76. Re-grading the saved final run with it: 25 → 19 of 50 (evals/FAILURES.md). |
 | 2026-12-09 | `holiday_hours_from_web` | Web evidence now counts only if its quote is about the holiday, not any web page found in the run. | **Tightened.** The judge caught MLK Day hours marked verified from a page listing regular Monday hours, and this check had passed it. The final run was re-graded with the tightened check (evals/FAILURES.md). |
 
 ## Checks added after the baseline

@@ -1,5 +1,7 @@
 # A short note on the choices
 
+**Live:** https://web-production-719da0ec.up.railway.app
+
 A group fills in a preset form. The API runs a fixed pipeline of agents over a knowledge base I built, goes to the live web when the KB isn't enough, and returns up to three picks. Each requirement on each pick is marked **verified, likely, unverified or violated**, with sources. The screen shows the whole trace beside the picks. Longer reasoning for every choice is in [DECISIONS.md](DECISIONS.md); the plan it started from is [PLAN.md](PLAN.md).
 
 ## Data: depth in three neighborhoods, a thin layer everywhere else
@@ -35,7 +37,7 @@ intake (code) -> planner (LLM) -> search_kb (code) -> fallback rule (code)
   - judge: GPT-6.2, so the judge doesn't grade its own model family, with Opus only if GPT is unavailable.
   The project started on OpenRouter only; it moved to Anthropic's API when the OpenRouter credit ran out mid-eval (D25), which also removed a single point of failure.
 - **Failure handling.** Every model step has a fallback that degrades the answer instead of ending it: planner → the form taken literally; researcher → everything it would have checked stays unverified; checker → ranking by code; composer → a plain template in the same voice. A whole run has a 90-second budget, and the researcher stops early enough to leave room for the last two steps.
-- **Voice.** One spec ([VOICE.md](VOICE.md)) feeds every model's prompt and a code check (banned hype words, no emoji or exclamation marks, length limits). The composer repairs once if the check fails, so the voice holds whichever model serves the call.
+- **Voice.** One spec ([VOICE.md](VOICE.md)) feeds every model's prompt and a code check (banned hype words, no emoji or exclamation marks, length limits, no JSON debris, no names of the system's own parts). The composer repairs once if the check fails, so the voice holds whichever model serves the call.
 - **Trace.** Every step, tool call and model call is a span (model requested and served, tokens, cost, latency, fallback reason, input and output), streamed to the screen as it happens and stored in Postgres.
 
 ## Evals
@@ -55,6 +57,7 @@ The full error analysis, with the run that found each failure, is in [evals/FAIL
 |---|---|
 | baseline | 3/25, and all three were empty answers |
 | final, every case twice | **25/50** (11 and 14) |
+| the same answers, re-graded with today's stricter voice check | **19/50** |
 
 - **The hard rules hold.** In the final run, 999 of 1,000 code checks pass: no closed or unreachable restaurant, no violated requirement, nothing unverified left unsaid, every allergy caveated, holiday hours never taken from weekly hours. The one miss (a web find with no website) was fixed and checked.
 - **The biggest bugs were invisible in the trace.** The checker and then the composer named picks by restaurant name instead of ID, so code silently threw away every pick, then every pick's text. The step still showed "ok". The code checks passed 25/25 on empty answers, so four checks were added from these findings (C17–C20).
@@ -66,6 +69,7 @@ The full error analysis, with the run that found each failure, is in [evals/FAIL
 - **One fix caused a regression:** a rule against echoing untrusted safety claims also hid a restaurant's real "free of peanuts" statement. The next run caught it.
 - **The judge was checked as well as the agent.** It caught real problems the code couldn't: another branch's hours, a dish that isn't on the menu, holiday hours from a regular-hours page. It also failed things the code had set up wrong: phone numbers it couldn't see in the evidence, and a test fixture labelled "test data". Those were fixed in the evidence and the fixtures, not by loosening the judge.
 - **What still fails is quality, judged:** 50% `honest_about_gaps`, 25% `matches_voice`, mostly small overclaims ("the closest") and the repetition question below.
+- **Production found two more voice slips**, and the checks were tightened rather than the number kept: the composer called its input "the material" in front of users (it was repeating the prompt's word), and one answer ended in a scrap of JSON (`}`). Both are fixed in code; re-grading the final run's saved answers with the stricter check gives 19/50. A full re-run would measure the fixes.
 - **The voice holds across models.** Forced onto Opus, the composer passes every code voice rule, and the judge objects to the same thing on both models: the answer shows each gap in three places by design, and the judge reads VOICE.md's "say each uncertainty once" as covering them. That's a rubric decision for the human labels, not something to change after seeing scores.
 - **Seven cases flip between runs.** Claude 5.5 takes no temperature setting, so one run is not proof; the final run is two.
 

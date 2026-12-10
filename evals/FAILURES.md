@@ -102,6 +102,15 @@ Reading the final run's failures found two more agent problems. Both were fixed 
 | F28 | North Beach, 12 vegan diners at 2am: a place found on the web with **no website** was picked (C3, and the case expects "no good match") | Nothing required a pick to be reachable | Code: every pick needs a website and a phone (the brief requires both); others can only be named as alternatives | `check-reachable`: now "no good match" |
 | F29 | MLK Day: hours marked **verified** from a web page that lists only regular Monday hours. **Our own `holiday_hours_source` check passed it**; the judge caught it | A web hours finding verified the time whether or not it said anything about the holiday; the check accepted any web evidence from the run | Code: on a holiday, a web hours finding verifies only if its quote mentions the holiday. Check tightened the same way (logged). `npm run eval:regrade` re-applied it to the saved final run: it now fails mission-4-mlk-day rep 2 too | `check-holiday-hours`: all 3 holiday cases now say "regular hours cover it, no holiday notice, call" |
 
+## Found in production (2026-12-10, first live runs after deploying)
+
+| # | Failure | Cause | Fix | Checked by |
+|---|---|---|---|---|
+| F30 | A call-ahead note ended `Phone: +14158648840.}`. Saved answers had it 3 times, once as `.}],`: a scrap of the JSON around the string | Structured output sometimes closes the object inside the last string field. C13 didn't look for it | Code: every composer draft is cleaned of trailing JSON debris and curly braces before it is checked or shown (`tidyText`). C13 now fails on any brace | Unit test on the three real strings; C13 tightened (logged) |
+| F31 | "The checker notes beef dumplings on the menu" (live). Saved answers: "the material says they don't take them" 9 times | The composer prompt calls its input "the material" and labels a field "checker's reason"; the model repeated the prompt's own words to the user | VOICE.md rule 8 and a composer prompt rule: those words are for the model only; speak as yourself or name the source. A draft that uses them goes back for one rewrite | C13 tightened (logged) |
+
+**What the tightened C13 does to the saved final run** (`npm run eval:regrade`, judge verdicts kept): **25 → 19 of 50.** Eight runs now fail C13: six said "the material", and both reps of tenderloin-1-solo-breakfast carried JSON debris. Six of the eight had passed; the other two had already failed on the judge. So 25/50 is the code at f6cf57f judged by the checks of that day; 19/50 is the same answers judged by today's checks. The fixes for F28–F31 are in the code but not yet measured by a full run.
+
 ## The voice across models (`results/*-voice-opus-composer`)
 
 The 6 voice-judged cases were re-run with the composer forced onto Opus 5.5, the first model in its fallback chain (GPT, the next, was out of credit), same judge (GPT-6.2).
@@ -123,6 +132,7 @@ The hard voice rules hold on both models, and the judge's complaints are the sam
 | fixes-3 | Anthropic | 6/25 | first run on Anthropic's API |
 | final (×2) | Anthropic | 25/50 | code checks 999/1000; 7 flaky cases |
 | post-final checks | Anthropic | targeted | F28 and F29 fixed and checked on their cases |
+| final, re-graded with today's checks | (saved answers) | 19/50 | C13 tightened after F30, F31 (found in production) |
 
 Not fixed, with reasons:
 - **Invented menu detail** (one run: "grilled chicken enchiladas" when the menu says "Pollo Asado"). The composer sees dish names but not descriptions; a code check would need dish-level matching. Caught by the judge.

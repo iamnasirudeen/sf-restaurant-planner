@@ -2,6 +2,7 @@
 
 A group answers a few preset questions (neighborhood, group size, cuisines, dietary needs and allergies, budget, style, date and time). A multi-agent system searches a self-built knowledge base of San Francisco restaurants first, checks the live web to fill gaps, and recommends where to eat. The screen shows the agent's trace next to its picks.
 
+- Live: https://web-production-719da0ec.up.railway.app (API health: https://api-production-de1ba462.up.railway.app/api/health). Each plan costs real model calls, so the API allows 20 plans per hour per visitor.
 - Plan: [docs/PLAN.md](docs/PLAN.md)
 - Decisions and reasons: [docs/DECISIONS.md](docs/DECISIONS.md)
 
@@ -56,3 +57,16 @@ Four services in one project: `api` and `web` (built from their Dockerfiles with
 |---|---|
 | api | `RAILWAY_DOCKERFILE_PATH=apps/api/Dockerfile`, `DATABASE_URL`, `REDIS_URL`, `WEB_ORIGIN`, `ANTHROPIC_API_KEY`, `TAVILY_API_KEY`, optional `OPENROUTER_API_KEY` (GPT/Gemini fallbacks) |
 | web | `RAILWAY_DOCKERFILE_PATH=apps/web/Dockerfile`, `NEXT_PUBLIC_API_URL` |
+
+`DATABASE_URL` and `REDIS_URL` reference the Postgres and Redis services (`${{Postgres.DATABASE_URL}}`, `${{Redis.REDIS_URL}}`); `WEB_ORIGIN` and `NEXT_PUBLIC_API_URL` reference each other's public domain. `NEXT_PUBLIC_API_URL` is baked in at build time, so set it before the first web build. The API applies migrations on start.
+
+How it was deployed, from the repo root (`.railwayignore` keeps `.env` files and raw crawl data out of the upload):
+```bash
+railway init --name sf-restaurant-planner
+railway add --database postgres && railway add --database redis
+railway add --service api   # then the variables above
+railway add --service web
+railway domain --service api --port 4000 && railway domain --service web --port 3000
+railway up --service api --detach && railway up --service web --detach
+```
+The KB is copied from local Postgres as data only (`pg_dump --data-only -t '"Restaurant"' -t '"Fact"' -Fc`, then `pg_restore --data-only --disable-triggers`) through a temporary TCP proxy on the Postgres service, deleted afterwards. Local run history (`Run`, `Span`) is not copied.
