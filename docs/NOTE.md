@@ -86,4 +86,9 @@ Whether the KB is true in the world (they prove every fact is quoted, not that t
 
 ## Resources
 
-**To fill in before sending:** which of the brief's optional resources you used, and which you found helpful. That is your own answer. For reference, the design follows "Building effective agents" (a fixed workflow with one agent loop, not agents negotiating) and Hamel Husain's approach to evals (read traces, binary judge criteria, check the judge against human labels, turn every failure into a test).
+Two pieces of writing shaped the design more than anything else:
+
+- **Anthropic, "Building effective agents."** Its advice to use the simplest pattern that works set the architecture: a fixed workflow of single structured calls with code around them, and one real agent loop only where the task is open-ended (web research). It is also why there is no agent framework: the trace is easier to own when every call goes through one thin client.
+- **Hamel Husain's writing on evals.** The eval loop follows it: read the traces before the scores, judge with pass/fail criteria and a one-line reason rather than a score, check the judge against human labels (`evals/labels/`), and turn every failure into a test. Taking "check the judge" seriously is also why both runs were re-judged by one model before being compared (D26).
+
+Also used: Anthropic's API documentation for the Claude 5.5 specifics (structured output with a JSON schema, effort instead of temperature, thinking blocks passed back unchanged in the tool loop). Data and tools: OpenStreetMap through the Overpass API (ODbL), DataSF Analysis Neighborhoods, the `opening_hours` and `date-holidays` libraries for hours and holidays, Tavily for web search, Railway for hosting.
