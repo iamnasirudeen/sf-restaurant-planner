@@ -2,6 +2,7 @@
 
 A group answers a few preset questions (neighborhood, group size, cuisines, dietary needs and allergies, budget, style, date and time). A multi-agent system searches a self-built knowledge base of San Francisco restaurants first, checks the live web to fill gaps, and recommends where to eat. The screen shows the agent's trace next to its picks.
 
+- Code: https://github.com/iamnasirudeen/sf-restaurant-planner
 - Live: https://web-production-719da0ec.up.railway.app (API health: https://api-production-de1ba462.up.railway.app/api/health). Architecture and decisions for reviewers: [docs/architecture.html](docs/architecture.html). Each plan costs real model calls, so the API allows 20 plans per hour per visitor.
 - Plan: [docs/PLAN.md](docs/PLAN.md)
 - Decisions and reasons: [docs/DECISIONS.md](docs/DECISIONS.md)

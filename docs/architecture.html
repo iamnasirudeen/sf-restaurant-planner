@@ -68,6 +68,7 @@ footer{font-size:14px;color:var(--mute)}
 <p class="lede">A group answers a few preset questions. A fixed pipeline of agents searches a knowledge base of San Francisco restaurants built for this project, goes to the live web only when a written rule says the knowledge base isn't enough, and returns up to three picks. Every requirement on every pick is marked verified, likely, couldn't check or not met, with the quote and the source. The trace of every step and model call is shown beside the answer.</p>
 <div class="links">
 <a class="btn main" href="https://web-production-719da0ec.up.railway.app">Open the live app</a>
+<a class="btn" href="https://github.com/iamnasirudeen/sf-restaurant-planner">Source code on GitHub</a>
 <a class="btn" href="https://api-production-de1ba462.up.railway.app/api/health">API health</a>
 <a class="btn" href="#production">All production URLs</a>
 </div>
@@ -138,6 +139,7 @@ footer{font-size:14px;color:var(--mute)}
 <div>
 <table class="stack"><thead><tr><th>What</th><th>URL</th></tr></thead><tbody>
 <tr><td>Web app</td><td><a href="https://web-production-719da0ec.up.railway.app">web-production-719da0ec.up.railway.app</a></td></tr>
+<tr><td>Source code</td><td><a href="https://github.com/iamnasirudeen/sf-restaurant-planner">github.com/iamnasirudeen/sf-restaurant-planner</a></td></tr>
 <tr><td>API base</td><td><code>https://api-production-de1ba462.up.railway.app/api</code></td></tr>
 <tr><td>Health</td><td><a href="https://api-production-de1ba462.up.railway.app/api/health"><code>GET /api/health</code></a> database, cache, time</td></tr>
 <tr><td>Form options</td><td><a href="https://api-production-de1ba462.up.railway.app/api/meta"><code>GET /api/meta</code></a> neighborhoods with counts, cuisines, diets, allergens</td></tr>
@@ -201,7 +203,7 @@ footer{font-size:14px;color:var(--mute)}
 <dt>Retrieved</dt><dd>9 Dec 2026, expires after 90 days</dd>
 </dl>
 </div>
-<p class="small">A real row from the sample in <code>data/sample/</code>. 4,072 facts come from OSM tags, 704 from restaurants' own websites.</p>
+<p class="small">A real row from the sample in <a href="https://github.com/iamnasirudeen/sf-restaurant-planner/tree/main/data/sample"><code>data/sample/</code></a>. 4,072 facts come from OSM tags, 704 from restaurants' own websites.</p>
 <h3>Fields, why they're kept, and how long they stay fresh</h3>
 <table class="stack"><thead><tr><th>Field</th><th>Why it's kept</th><th class="n">Expires</th></tr></thead><tbody>
 <tr><td>Name, address, neighborhood</td><td>Identity and the location filter</td><td class="n">365 days</td></tr>
@@ -302,7 +304,7 @@ footer{font-size:14px;color:var(--mute)}
 <tr><td>Web researcher, extraction</td><td>Claude Haiku 5.5 → GPT-6 Luna</td><td>High-volume page reading and many calls; the cheapest capable model ($0.10 / $0.50). The quote checks catch its mistakes. It falls back across providers because Claude's thinking blocks are tied to the model that wrote them.</td></tr>
 <tr><td>Eval judge</td><td>GPT-6.2 → Opus 5.5</td><td>A different model family, so the judge doesn't grade its own family's writing.</td></tr>
 </tbody></table>
-<p>One router (<code>apps/api/src/llm/client.ts</code>) walks each chain: Claude model IDs go to Anthropic's API through the official SDK, other providers through OpenRouter. No agent framework: owning the client means every call is traced the same way, with the model requested, the model that served, and every failed attempt. Claude 5.5 takes no temperature setting, so structured output is enforced with a JSON schema and every eval case runs twice.</p>
+<p>One router (<a href="https://github.com/iamnasirudeen/sf-restaurant-planner/blob/main/apps/api/src/llm/client.ts"><code>apps/api/src/llm/client.ts</code></a>) walks each chain: Claude model IDs go to Anthropic's API through the official SDK, other providers through OpenRouter. No agent framework: owning the client means every call is traced the same way, with the model requested, the model that served, and every failed attempt. Claude 5.5 takes no temperature setting, so structured output is enforced with a JSON schema and every eval case runs twice.</p>
 </div></section>
 
 <section class="band" id="trace"><div class="wrap">
@@ -362,7 +364,7 @@ footer{font-size:14px;color:var(--mute)}
 <tr><td>Holiday hours "verified" from a page of regular hours; our own check passed it, the judge caught it.</td><td>Web hours verified the time regardless of the holiday.</td><td>On a holiday, hours verify only if the quote mentions it; check tightened and saved runs re-graded.</td></tr>
 <tr><td>In production: "the material says…" and a stray <code>}</code> in user-facing text.</td><td>The model repeated the prompt's own word for its input; structured output left JSON debris.</td><td>Code strips debris; a voice rule and check; the final run re-graded from 25 to 19 rather than keep the old number. Now 0 occurrences in 50 runs.</td></tr>
 </tbody></table>
-<p class="small">The full error analysis (34 failures, each with cause, fix and test; three still open) and the change log of every check, including the two that loosen one, are in <code>evals/FAILURES.md</code> and <code>evals/CHECKS.md</code>.</p>
+<p class="small">The full error analysis (34 failures, each with cause, fix and test; three still open) and the change log of every check, including the two that loosen one, are in <a href="https://github.com/iamnasirudeen/sf-restaurant-planner/blob/main/evals/FAILURES.md"><code>evals/FAILURES.md</code></a> and <a href="https://github.com/iamnasirudeen/sf-restaurant-planner/blob/main/evals/CHECKS.md"><code>evals/CHECKS.md</code></a>.</p>
 </div></section>
 
 <section class="band" id="decisions"><div class="wrap">

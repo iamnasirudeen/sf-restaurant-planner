@@ -1,6 +1,6 @@
 # A short note on the choices
 
-**Live:** https://web-production-719da0ec.up.railway.app
+**Live:** https://web-production-719da0ec.up.railway.app · **Code:** https://github.com/iamnasirudeen/sf-restaurant-planner
 
 A group fills in a preset form. The API runs a fixed pipeline of agents over a knowledge base I built, goes to the live web when the KB isn't enough, and returns up to three picks. Each requirement on each pick is marked **verified, likely, unverified or violated**, with sources. The screen shows the whole trace beside the picks. Longer reasoning for every choice is in [DECISIONS.md](DECISIONS.md); the plan it started from is [PLAN.md](PLAN.md).
 
