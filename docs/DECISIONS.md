@@ -117,6 +117,11 @@ Entries marked **Changed** record where the data overturned an earlier decision.
 - **Chains:** planner, checker, composer: Sonnet 5.5 → Opus 5.5 → GPT-6.2 → Gemini 4. Researcher: Haiku 5.5 → GPT-6 Luna → Gemini 3.5 Flash Lite; it falls back across providers, not to another Claude model, because Claude's thinking blocks are tied to the model that wrote them and a mid-loop switch would be rejected. Extraction: Haiku → Sonnet → GPT-6 Luna. Judge: GPT-6.2 first so it doesn't grade its own model family, Opus 5.5 only if GPT is unavailable; each run's summary records which model judged.
 - **Claude 5.5 specifics:** structured output through `output_config.format` (JSON schema) plus our zod check; effort through `output_config.effort`; no temperature, no forced `tool_choice`; the researcher's assistant turns are sent back with Claude's content blocks unchanged. Cost is computed from Anthropic's published per-token prices, since the API returns tokens, not cost.
 
+## D26. Runs are compared under one judge
+- **Decision:** When two runs are compared, every verdict in both comes from the same judge model. `eval:rejudge` re-judges saved answers with one pinned model (`MODEL_ROUTE_JUDGE`); a failed judge call is "not judged", never a fail.
+- **Why:** The post-deploy run was judged mostly by Opus after the GPT judge ran out of credit. Re-judging the final run's answers showed GPT and Opus agree on only 76% of verdicts, and on about half of the subjective ones: GPT passes 19/50 of those answers, Opus 30/50. A judge swap would have looked like an improvement.
+- **Trade-off:** Opus is the agent's own model family and may be lenient to it; that's acceptable for a before/after comparison (lenient to both), not for quoting absolute quality. Human labels decide which judge to trust.
+
 ## D23. Baseline first, then fixes
 - **Decision:** The first end-to-end run (the brief's Christmas case) exposed two agent problems. They were written down and left alone until the full baseline had run on unchanged agents, so the before/after comparison in `evals/FAILURES.md` measures the fixes rather than a moving target.
 

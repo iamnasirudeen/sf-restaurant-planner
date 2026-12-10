@@ -351,11 +351,13 @@ footer{font-size:14px;color:var(--mute)}
 <tr><td>Baseline (all 3 passes were empty answers)</td><td class="n">3/25</td></tr>
 <tr><td>Final, 9 Dec, checks of that day</td><td class="n">25/50</td></tr>
 <tr><td>Same answers, today's stricter voice check</td><td class="n">19/50</td></tr>
-<tr><td>Current code, 10 Dec*</td><td class="n">32/50</td></tr>
+<tr><td>Final run, every verdict re-judged by Opus</td><td class="n">30/50</td></tr>
+<tr><td>Current code, 10 Dec, every verdict by Opus</td><td class="n">36/50</td></tr>
 </tbody></table>
-<p class="small">* The judge's first choice (GPT-6.2) ran out of provider credit partway through, so Opus judged 40 of these 50 runs; the final run had GPT for 45 of 50. The judge figures are therefore not a like-for-like comparison. The code checks above don't depend on the judge.</p>
+<p class="small">The last two rows use one judge for both runs: GPT ran out of provider credit during the latest run, so both runs were re-judged by Opus from their saved answers. The judged failures are identical in both (10 on gaps, 3 on voice, 3 on constraints); the whole gain is the code-level fixes.</p>
 </div>
 </div>
+<div class="note"><p><b>The judge matters as much as the code.</b> On the same final-run answers, GPT-6.2 passes 19/50 and Opus 30/50. They agree on 76% of verdicts: almost always on the objective criteria (constraints, every diner covered, useful reasons), on about half of "honest about gaps" and "matches the voice", where GPT is consistently stricter. So runs are only ever compared under one fixed judge, and absolute pass rates aren't quoted as quality until human labels say which judge to trust.</p></div>
 <h3>What the evals found, and what each finding changed</h3>
 <table class="stack"><thead><tr><th>Found</th><th>Cause</th><th>Change, and the test that catches it now</th></tr></thead><tbody>
 <tr><td>21 of 25 baseline answers said "nothing fits"; the trace showed the step as OK.</td><td>The model named picks by restaurant name; code looked up IDs and dropped every pick.</td><td>Enum IDs in the schema, a resolver, a trace note on any drop. New check C17.</td></tr>
@@ -381,6 +383,7 @@ footer{font-size:14px;color:var(--mute)}
 <tr><td>Tavily as an explicit tool</td><td>Each search is a visible, cacheable, replayable span, the same for every model.</td><td>A provider's built-in web plugin</td></tr>
 <tr><td>Own thin LLM client</td><td>The trace is part of the product; one place records every call and fallback.</td><td>LangChain, LangGraph, agent SDKs</td></tr>
 <tr><td>Claude on Anthropic's API, others via OpenRouter</td><td>Started on OpenRouter only; when its credit ran out mid-eval, that was a single point of failure.</td><td>One gateway for every model</td></tr>
+<tr><td>Runs compared under one judge</td><td>Two judges on the same answers differ by 11 of 50 runs; a judge swap would look like a fix.</td><td>Comparing runs judged by different models</td></tr>
 <tr><td>Filters and full-text search, no embeddings</td><td>Form inputs are already structured.</td><td>A vector store from day one</td></tr>
 <tr><td>Phone numbers and questions, not phone calls</td><td>"Caller" read as outbound web calls; calling restaurants is intrusive and can't be evaluated.</td><td>An agent that phones restaurants</td></tr>
 <tr><td>No ratings or reviews stored</td><td>Licensed, volatile, and little help for dietary fit.</td><td>Storing Google or Yelp data</td></tr>
@@ -411,7 +414,7 @@ footer{font-size:14px;color:var(--mute)}
 <h3>Known limits</h3>
 <ul>
 <li><b>The judge isn't validated against people yet.</b> The label sheet is ready; its pass rates are an estimate until then.</li>
-<li><b>Most of the latest run was judged by Opus</b>, not GPT, because the GPT provider ran out of credit; a GPT-only re-judge is pending.</li>
+<li><b>Judged quality depends on the judge.</b> GPT and Opus disagree on about half of the subjective verdicts, so the judged pass rates are comparisons under one judge, not absolute measures.</li>
 <li><b>The cross-provider fallback is unfunded</b> for the same reason, so production's chain is in practice Sonnet then Opus.</li>
 <li><b>Open findings from the latest run:</b> a lone quote mark left at the end of one line, "OSM" used as jargon in a few answers, a few answers whose text hedges on something its status marks verified, and small unsupported comparisons ("the closest").</li>
 <li><b>The evals can't see</b> whether a source is still true in the world, a better restaurant that retrieval missed, or changes on the live web after recording.</li>

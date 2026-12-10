@@ -120,11 +120,27 @@ The current code (F28–F31 fixed) on the same 25 cases, the same recorded web a
 | Runs passing every code check and expectation | 40/50 | **49/50** |
 | Code checks passing | 991/1000 | 999/1000 |
 | "the material" / JSON debris in user-facing text | 8 / 2 | 0 / 0 |
-| Runs passing everything, judge included | 19/50 | 32/50* |
+| Runs passing everything, judged by GPT (as the final run was) | 19/50 | (GPT out of credit) |
+| Runs passing everything, **both judged by Opus** | 30/50 | **36/50** |
 
-\* **Not a like-for-like judge comparison.** The OpenRouter credit ran out during the run (402 "requires more credits"), so the judge fell back to Opus for 40 of 50 runs; the final run had GPT for 45. Opus is also the agent's own model family. `eval:rejudge` (added for this) re-judges saved answers with one pinned judge; it needs OpenRouter credit to run with GPT. The code-check row doesn't depend on the judge and is the comparable measure. The one remaining code miss is a call-ahead note of 26 words (limit 25).
+**One judge for both runs.** The OpenRouter credit ran out during this run (402 "requires more credits"), so the judge fell back to Opus for 40 of 50 runs, while the final run had GPT for 45. As run, the two weren't comparable (32/50 here). `eval:rejudge` (added for this) re-judged the GPT-judged runs of both evals with Opus, so every verdict in the last row comes from Opus (`rejudge-claude-opus-5-5.md` in each run). Opus is the agent's own model family, which may make it lenient, but it is lenient to both runs alike. The one remaining code miss is a call-ahead note of 26 words (limit 25).
 
-Judge, for the record: `covers_every_diner` 14/14, `useful_reasons` 10/10, `respects_constraints` 19/22, `honest_about_gaps` 22/36, `matches_voice` 9/12.
+**Where the gain comes from.** Under Opus, the judged failures are the same in both runs (`honest_about_gaps` 10, `matches_voice` 3, `respects_constraints` 3). Code-check failures fell from 11 to 1. So 30 → 36 is the code fixes (F28–F31); the judged quality of the writing didn't move.
+
+### Two judges, same answers: they agree on objective criteria, not subjective ones
+
+The 45 final-run answers judged by both GPT-6.2 and Opus 5.5:
+
+| Criterion | Verdicts agree | GPT fails | Opus fails |
+|---|---|---|---|
+| `covers_every_diner` | 13/13 | 0 | 0 |
+| `respects_constraints` | 18/19 | 4 | 3 |
+| `useful_reasons` | 8/9 | 0 | 1 |
+| `honest_about_gaps` | 20/32 | 17 | 9 |
+| `matches_voice` | 4/10 | 8 | 2 |
+| **All** | **63/83 (76%)** | | |
+
+On the same final-run answers, GPT passes 19/50 and Opus 30/50. Changing the judge moved the score more than any fix after the baseline. The two subjective criteria decide most of the difference, and GPT is consistently the stricter. Until human labels say which judge is right, those two criteria can rank runs only under one fixed judge, and neither judge's absolute pass rate should be quoted as quality. This is the strongest reason to finish the label sheet (`evals/labels/`).
 
 Open findings from reading this run (not fixed):
 
@@ -156,7 +172,8 @@ The hard voice rules hold on both models, and the judge's complaints are the sam
 | final (×2) | Anthropic | 25/50 | code checks 999/1000; 7 flaky cases |
 | post-final checks | Anthropic | targeted | F28 and F29 fixed and checked on their cases |
 | final, re-graded with today's checks | (saved answers) | 19/50 | C13 tightened after F30, F31 (found in production) |
-| post-deploy (×2) | Anthropic | 32/50* | every code check and expectation: 49/50 (final: 40/50 under the same checks). *Judged mostly by Opus: GPT out of credit |
+| post-deploy (×2) | Anthropic | 32/50 as run | judged mostly by Opus (GPT out of credit); every code check and expectation: 49/50 (final: 40/50) |
+| final vs post-deploy, both re-judged by Opus | Anthropic | 30/50 → **36/50** | same judge, same checks; the gain is code-level, judged failures unchanged; GPT and Opus agree on 76% of verdicts |
 
 Not fixed, with reasons:
 - **Invented menu detail** (one run: "grilled chicken enchiladas" when the menu says "Pollo Asado"). The composer sees dish names but not descriptions; a code check would need dish-level matching. Caught by the judge.
